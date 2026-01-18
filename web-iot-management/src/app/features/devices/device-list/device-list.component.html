@@ -1,0 +1,105 @@
+<!-- Header with Logout -->
+<app-header />
+
+<div class="container-app">
+  <!-- Page Header -->
+  <div class="mb-8 mt-8">
+    <h1 class="text-3xl font-bold text-secondary-900 mb-2">
+      Dispositivos IoT
+    </h1>
+    <p class="text-secondary-600">
+      Selecione um dispositivo para visualizar detalhes e executar comandos
+    </p>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <app-loading-spinner />
+  }
+
+  <!-- Error State -->
+  @else if (errorMessage()) {
+    <app-error-message
+      [message]="errorMessage()!"
+      (retry)="onRetry()" />
+  }
+
+  <!-- Empty State -->
+  @else if (!hasDevices()) {
+    <div class="card max-w-md mx-auto text-center">
+      <div class="mb-4">
+        <svg
+          class="mx-auto h-12 w-12 text-secondary-400"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          aria-hidden="true">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-semibold text-secondary-900 mb-2">
+        Nenhum dispositivo disponível
+      </h3>
+      <p class="text-secondary-600">
+        Não há dispositivos IoT cadastrados no momento.
+      </p>
+    </div>
+  }
+
+  <!-- Device List -->
+  @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (device of devices(); track device) {
+        <button
+          type="button"
+          class="card-hover text-left min-h-touch min-w-touch"
+          (click)="onDeviceClick(device)">
+          <!-- Device Icon -->
+          <div class="flex items-center mb-3">
+            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
+              <svg
+                class="h-6 w-6 text-primary-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              </svg>
+            </div>
+            <div class="ml-3 flex-1">
+              <h3 class="text-lg font-semibold text-secondary-900">
+                {{ device }}
+              </h3>
+            </div>
+            <!-- Arrow Icon -->
+            <svg
+              class="h-5 w-5 text-secondary-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden="true">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+
+          <!-- Device Badge -->
+          <span class="badge-primary">
+            Clique para ver detalhes
+          </span>
+        </button>
+      }
+    </div>
+  }
+</div>

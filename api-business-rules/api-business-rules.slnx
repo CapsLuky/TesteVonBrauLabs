@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="desafio.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="Api/Api.csproj" Id="0ffca0d1-7803-4d9d-90af-7e3c15ef4985" />
+    <Project Path="Core/Core.csproj" Id="9c68462d-504a-4359-8a6e-609b59c87143" />
+    <Project Path="Infrastruture/Infrastruture.csproj" Id="5daddd7c-2ac9-4173-ae77-2098f494676c" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="Unit.Test/Unit.Test.csproj" />
+  </Folder>
+</Solution>

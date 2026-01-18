@@ -1,0 +1,655 @@
+{
+  "info": {
+    "name": "Device Agent API",
+    "description": "IoT Device Communication Proxy - Collection of API endpoints for testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Get Health Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Returns service health status including uptime and configuration"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/health",
+                  "host": ["{{base_url}}"],
+                  "path": ["health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"service\": \"device-agent-api\",\n  \"version\": \"1.0.0\",\n  \"status\": \"healthy\",\n  \"uptime_seconds\": 3600,\n  \"mock_mode\": true\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Device Commands",
+      "item": [
+        {
+          "name": "Execute Command - Read Temperature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Execute a command to read temperature from a device"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"temperature\": 25.5\n  },\n  \"execution_time_ms\": 150\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute Command - Read Multiple Sensors",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-002\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\", \"humidity\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Execute a command to read multiple sensor values"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-002\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\", \"humidity\"]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"temperature\": 25.5,\n    \"humidity\": 60.2\n  },\n  \"execution_time_ms\": 180\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute Command - Set Valve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"valve-001\",\n  \"command\": \"SET_VALVE\",\n  \"parameters\": [\"open\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Execute a command to set valve state"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"valve-001\",\n  \"command\": \"SET_VALVE\",\n  \"parameters\": [\"open\"]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"open\",\n    \"valve_id\": \"valve-001\"\n  },\n  \"execution_time_ms\": 120\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute Command - No Parameters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-003\",\n  \"command\": \"GET_STATUS\",\n  \"parameters\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Execute a command without parameters"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-003\",\n  \"command\": \"GET_STATUS\",\n  \"parameters\": []\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"online\",\n    \"last_seen\": \"2024-01-15T10:30:00Z\"\n  },\n  \"execution_time_ms\": 95\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute Command - With Host and Port",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-004\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"],\n  \"host\": \"192.168.1.100\",\n  \"port\": 23\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Execute a command with explicit host and port"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-004\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"],\n  \"host\": \"192.168.1.100\",\n  \"port\": 23\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"temperature\": 26.3\n  },\n  \"execution_time_ms\": 145\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Connection Validation",
+      "item": [
+        {
+          "name": "Validate Connection - Basic",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-001\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/validate",
+              "host": ["{{base_url}}"],
+              "path": ["device", "validate"]
+            },
+            "description": "Validate connectivity to a device"
+          },
+          "response": [
+            {
+              "name": "Success Response - Connected",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-001\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/validate",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "validate"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"device_id\": \"device-001\",\n  \"connected\": true,\n  \"response_time_ms\": 45\n}"
+            },
+            {
+              "name": "Success Response - Not Connected",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-001\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/validate",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "validate"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"device_id\": \"device-001\",\n  \"connected\": false,\n  \"error\": \"Connection refused\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Validate Connection - With Host and Port",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-002\",\n  \"host\": \"192.168.1.100\",\n  \"port\": 23\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/validate",
+              "host": ["{{base_url}}"],
+              "path": ["device", "validate"]
+            },
+            "description": "Validate connectivity with explicit host and port"
+          },
+          "response": [
+            {
+              "name": "Success Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-002\",\n  \"host\": \"192.168.1.100\",\n  \"port\": 23\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/validate",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "validate"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"device_id\": \"device-002\",\n  \"connected\": true,\n  \"response_time_ms\": 52\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error Cases",
+      "item": [
+        {
+          "name": "Validation Error - Missing device_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Test validation error when device_id is missing"
+          },
+          "response": [
+            {
+              "name": "Validation Error Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"detail\": [\n    {\n      \"type\": \"missing\",\n      \"loc\": [\"body\", \"device_id\"],\n      \"msg\": \"Field required\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Validation Error - Invalid device_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device@001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Test validation error with invalid device_id format"
+          },
+          "response": [
+            {
+              "name": "Validation Error Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device@001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"detail\": [\n    {\n      \"type\": \"value_error\",\n      \"loc\": [\"body\", \"device_id\"],\n      \"msg\": \"Value error, device_id must contain only alphanumeric characters, hyphens, and underscores\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Validation Error - Invalid Port",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"device-001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"],\n  \"port\": 99999\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/device/execute",
+              "host": ["{{base_url}}"],
+              "path": ["device", "execute"]
+            },
+            "description": "Test validation error with invalid port number"
+          },
+          "response": [
+            {
+              "name": "Validation Error Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"device-001\",\n  \"command\": \"READ_SENSOR\",\n  \"parameters\": [\"temperature\"],\n  \"port\": 99999\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/device/execute",
+                  "host": ["{{base_url}}"],
+                  "path": ["device", "execute"]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"detail\": [\n    {\n      \"type\": \"less_than_equal\",\n      \"loc\": [\"body\", \"port\"],\n      \"msg\": \"Input should be less than or equal to 65535\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<!-- Notification Toast Container - Fixed positioning at top-right -->
+<div class="fixed top-4 right-4 z-50 flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0">
+  @for (notification of notifications(); track notification.id) {
+    <div
+      class="fade-in rounded-lg shadow-card border-l-4 p-4 {{ getBackgroundClass(notification.type) }}"
+      role="alert"
+      [attr.aria-live]="notification.type === 'error' ? 'assertive' : 'polite'"
+    >
+      <div class="flex items-start">
+        <!-- Icon -->
+        <div class="flex-shrink-0">
+          <span
+            class="inline-flex items-center justify-center h-6 w-6 rounded-full font-bold {{ getTextClass(notification.type) }}"
+            aria-hidden="true"
+          >
+            {{ getIcon(notification.type) }}
+          </span>
+        </div>
+
+        <!-- Message -->
+        <div class="ml-3 flex-1">
+          <p class="text-sm font-medium {{ getTextClass(notification.type) }}">
+            {{ notification.message }}
+          </p>
+        </div>
+
+        <!-- Close Button -->
+        <button
+          type="button"
+          class="touch-target ml-4 inline-flex rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors {{ getTextClass(notification.type) }} hover:opacity-75"
+          [class.focus:ring-success-500]="notification.type === 'success'"
+          [class.focus:ring-error-500]="notification.type === 'error'"
+          [class.focus:ring-primary-500]="notification.type === 'info'"
+          (click)="onClose(notification.id)"
+          [attr.aria-label]="'Fechar notificação: ' + notification.message"
+        >
+          <span class="sr-only">Fechar</span>
+          <svg
+            class="h-5 w-5"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  }
+</div>

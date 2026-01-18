@@ -1,0 +1,77 @@
+<div class="card">
+  <h3 class="text-xl font-semibold text-secondary-900 mb-4">
+    {{ command().name }}
+  </h3>
+  <p class="text-sm text-secondary-600 mb-6">
+    {{ command().description }}
+  </p>
+
+  <form [formGroup]="form()" (ngSubmit)="onExecute()">
+    <!-- Dynamic parameter fields -->
+    @if (hasParameters()) {
+      <div class="space-y-4 mb-6">
+        @for (param of command().command.parameters; track param.name) {
+          <div>
+            <label [for]="param.name" class="label">
+              {{ param.name }}
+            </label>
+            <p class="text-xs text-secondary-500 mb-1">
+              {{ param.description }}
+            </p>
+            <input
+              [id]="param.name"
+              [formControlName]="param.name"
+              type="text"
+              [class]="form().get(param.name)?.invalid && form().get(param.name)?.touched ? 'input-error' : 'input'"
+              [placeholder]="'Digite ' + param.name"
+            />
+            @if (form().get(param.name)?.invalid && form().get(param.name)?.touched) {
+              <p class="text-xs text-error-600 mt-1">
+                Este campo é obrigatório
+              </p>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Action buttons -->
+    <div class="flex gap-3">
+      <button
+        type="submit"
+        class="btn-primary touch-target"
+        [disabled]="isExecuting() || (!hasParameters() ? false : !isFormValid())"
+      >
+        @if (isExecuting()) {
+          <span class="flex items-center gap-2">
+            <span class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+            Executando...
+          </span>
+        } @else {
+          Executar Comando
+        }
+      </button>
+
+      @if (hasParameters()) {
+        <button
+          type="button"
+          class="btn-secondary touch-target"
+          [disabled]="isExecuting()"
+          (click)="onReset()"
+        >
+          Limpar
+        </button>
+      }
+    </div>
+  </form>
+
+  <!-- Execution result display -->
+  @if (executionResult()) {
+    <div class="mt-6 p-4 bg-secondary-50 rounded-lg border border-secondary-200">
+      <h4 class="text-sm font-semibold text-secondary-900 mb-2">Resultado:</h4>
+      <p class="text-sm text-secondary-700 whitespace-pre-wrap">
+        {{ executionResult() }}
+      </p>
+    </div>
+  }
+</div>

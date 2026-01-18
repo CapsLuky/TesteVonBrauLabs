@@ -1,0 +1,38 @@
+# Node modules (will be installed during build)
+node_modules
+npm-debug.log
+
+# Build output (will be generated during build)
+dist
+.angular
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+.cursor
+.claude
+.junie
+.kiro
+
+# Documentation
+*.md
+docs
+
+# Test files
+*.spec.ts
+karma.conf.js
+tsconfig.spec.json
+
+# Environment files (should be configured via docker-compose)
+.env
+.env.*
+
+# Misc
+.editorconfig
+proj-example
