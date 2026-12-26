@@ -4,11 +4,7 @@
  */
 import * as fc from 'fast-check';
 import type { Device, DeviceList } from '../models/device.model';
-import type {
-  CommandDescription,
-  Command,
-  Parameter,
-} from '../models/command.model';
+import type { CommandDescription, Command, Parameter } from '../models/command.model';
 import type { ApiResponse, ErrorDetail } from '../models/api-response.model';
 import type {
   CommandExecutionRequest,
@@ -45,7 +41,7 @@ export const commandArbitrary: fc.Arbitrary<Command> = fc.record({
  * Generator for CommandDescription
  */
 export const commandDescriptionArbitrary: fc.Arbitrary<CommandDescription> = fc.record({
-  name: fc.string({ minLength: 1, maxLength: 50 }),
+  operation: fc.string({ minLength: 1, maxLength: 50 }),
   description: fc.string({ minLength: 1, maxLength: 200 }),
   command: commandArbitrary,
 });
@@ -65,7 +61,10 @@ export const deviceArbitrary: fc.Arbitrary<Device> = fc.record({
  * Generator for DeviceList
  */
 export const deviceListArbitrary: fc.Arbitrary<DeviceList> = fc.record({
-  identifiers: fc.array(fc.string({ minLength: 1, maxLength: 50 }), { minLength: 0, maxLength: 20 }),
+  identifiers: fc.array(fc.string({ minLength: 1, maxLength: 50 }), {
+    minLength: 0,
+    maxLength: 20,
+  }),
 });
 
 /**
@@ -82,7 +81,7 @@ export const errorDetailArbitrary: fc.Arbitrary<ErrorDetail> = fc.record({
  * Creates both success and failure responses
  */
 export function apiResponseArbitrary<T>(
-  valueArbitrary: fc.Arbitrary<T>
+  valueArbitrary: fc.Arbitrary<T>,
 ): fc.Arbitrary<ApiResponse<T>> {
   return fc.record({
     isSuccess: fc.boolean(),
@@ -95,7 +94,7 @@ export function apiResponseArbitrary<T>(
  * Generator for successful ApiResponse<T>
  */
 export function successApiResponseArbitrary<T>(
-  valueArbitrary: fc.Arbitrary<T>
+  valueArbitrary: fc.Arbitrary<T>,
 ): fc.Arbitrary<ApiResponse<T>> {
   return fc.record({
     isSuccess: fc.constant(true),
@@ -144,22 +143,22 @@ export const notificationArbitrary: fc.Arbitrary<Notification> = fc.record({
 });
 
 /**
- * Generator for valid credentials (admin/admin123)
+ * Generator for valid credentials (admin/sample-pass)
  */
 export const validCredentialsArbitrary = fc.record({
   username: fc.constant('admin'),
-  password: fc.constant('admin123'),
+  password: fc.constant('sample-pass'),
 });
 
 /**
- * Generator for invalid credentials (anything except admin/admin123)
+ * Generator for invalid credentials (anything except admin/sample-pass)
  */
 export const invalidCredentialsArbitrary = fc
   .record({
     username: fc.string(),
     password: fc.string(),
   })
-  .filter((creds) => creds.username !== 'admin' || creds.password !== 'admin123');
+  .filter((creds) => creds.username !== 'admin' || creds.password !== 'sample-pass');
 
 /**
  * Generator for HTTP status codes

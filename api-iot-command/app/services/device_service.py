@@ -11,7 +11,7 @@ import random
 import time
 import logging
 from typing import Dict, Any, List, Optional, Union
-from datetime import datetime
+from datetime import UTC, datetime
 
 # Get logger for this module
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ class MockDeviceService:
     Validates: Requirements 3.1, 3.2, 3.4, 3.5
     """
     
-    def __init__(self, failure_rate: float = 0.05):
+    def __init__(self, failure_rate: float = 0.0):
         """
         Initialize the mock device service.
         
@@ -65,6 +65,12 @@ class MockDeviceService:
         
         Validates: Requirements 3.2, 3.4, 3.5
         """
+        from app.data.mock_devices import MOCK_DEVICES
+        from app.services.simulator import simulator
+        if device_id in MOCK_DEVICES and command in [c.operation for c in MOCK_DEVICES[device_id].commands]:
+            await asyncio.sleep(0.12)
+            return simulator.execute(device_id,command,parameters)
+
         # Simulate realistic response time between 100-500ms
         delay = random.uniform(0.1, 0.5)
         await asyncio.sleep(delay)
@@ -153,7 +159,7 @@ class MockDeviceService:
                 "command": command,
                 "status": "executed",
                 "parameters": parameters,
-                "timestamp": datetime.utcnow().isoformat()
+                "timestamp": datetime.now(UTC).isoformat()
             }
     
     def _generate_sensor_response(self, parameters: List[str]) -> Dict[str, Any]:
@@ -196,7 +202,7 @@ class MockDeviceService:
                 response[param_lower] = round(random.uniform(0.0, 100.0), 2)
         
         # Add timestamp
-        response["timestamp"] = datetime.utcnow().isoformat()
+        response["timestamp"] = datetime.now(UTC).isoformat()
         
         return response
     
@@ -217,7 +223,7 @@ class MockDeviceService:
             "valve_id": valve_id,
             "status": action,
             "position": 100 if action == "open" else 0,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.now(UTC).isoformat()
         }
     
     def _generate_status_response(self, device_id: str) -> Dict[str, Any]:
@@ -230,7 +236,7 @@ class MockDeviceService:
         Returns:
             Dict with device status information
         """
-        timestamp = datetime.utcnow().isoformat()
+        timestamp = datetime.now(UTC).isoformat()
         return {
             "device_id": device_id,
             "status": "online",
@@ -262,7 +268,7 @@ class MockDeviceService:
         return {
             "status": "configured",
             "updated_parameters": config_updates,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.now(UTC).isoformat()
         }
     
     def _generate_reset_response(self, device_id: str) -> Dict[str, Any]:
@@ -278,7 +284,7 @@ class MockDeviceService:
         return {
             "device_id": device_id,
             "status": "reset_complete",
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.now(UTC).isoformat()
         }
 
 
@@ -353,7 +359,7 @@ class RealDeviceService:
         if device_id not in self.device_registry:
             raise ValueError(
                 f"Device {device_id} not found in registry. "
-                f"Please register the device first or provide host/port in request."
+                f"Please register the device first."
             )
         
         return self.device_registry[device_id]
@@ -370,7 +376,7 @@ class RealDeviceService:
         Executes command on real device via TCP.
         
         This method:
-        1. Resolves device_id to host:port from registry OR uses provided host/port
+        1. Resolves device_id to host:port from registry only
         2. Formats command with parameters
         3. Sends command via TCPClient
         4. Parses device response into structured data
@@ -380,14 +386,14 @@ class RealDeviceService:
             device_id: Unique device identifier
             command: Command name
             parameters: Command parameters
-            host: Device IP address (optional, uses registry if not provided)
-            port: Device TCP port (optional, uses registry if not provided)
+            host: Device IP address (ignored, registry only)
+            port: Device TCP port (ignored, registry only)
         
         Returns:
             Dict with device response data
         
         Raises:
-            ValueError: If device_id is not registered and host/port not provided
+            ValueError: If device_id is not registered
             ConnectionError: If TCP connection fails
             asyncio.TimeoutError: If command execution times out
         
@@ -403,29 +409,7 @@ class RealDeviceService:
         )
         
         try:
-            # Resolve device_id to host:port
-            # If host/port provided in request, use them (fallback)
-            # Otherwise, try to resolve from registry
-            if host and port:
-                logger.debug(
-                    f"Using host/port from request",
-                    extra={
-                        "device_id": device_id,
-                        "host": host,
-                        "port": port
-                    }
-                )
-            else:
-                host, port = self._resolve_device(device_id)
-                logger.debug(
-                    f"Resolved device from registry",
-                    extra={
-                        "device_id": device_id,
-                        "host": host,
-                        "port": port
-                    }
-                )
-            
+            host, port = self._resolve_device(device_id)
             # Send command via TCP client
             # TCPClient.send_command accepts command and *parameters
             response_str = await self.tcp_client.send_command(
@@ -533,25 +517,10 @@ class RealDeviceService:
         )
         
         try:
-            # If host/port not provided, try to resolve from registry
-            if not host or not port:
-                try:
-                    host, port = self._resolve_device(device_id)
-                    logger.debug(
-                        f"Resolved device from registry",
-                        extra={
-                            "device_id": device_id,
-                            "host": host,
-                            "port": port
-                        }
-                    )
-                except ValueError:
-                    logger.warning(
-                        f"Device not in registry and no host/port provided",
-                        extra={"device_id": device_id}
-                    )
-                    return False
-            
+            try:
+                host, port = self._resolve_device(device_id)
+            except ValueError:
+                return False
             # Test connection using TCPClient
             connected = await self.tcp_client.test_connection(host, port)
             
@@ -736,8 +705,8 @@ class DeviceService:
             device_id: Unique device identifier
             command: Command name
             parameters: Command parameters as key-value dictionary
-            host: Device IP address (optional, for real mode fallback)
-            port: Device TCP port (optional, for real mode fallback)
+            host: Device IP address (ignored, registry only)
+            port: Device TCP port (ignored, registry only)
         
         Returns:
             Dict containing:
@@ -752,7 +721,7 @@ class DeviceService:
         Validates: Requirements 3.1, 5.4
         """
         # Convert parameters dictionary to list of values for TCP transmission
-        # The order should match the command schema, but for now we just use values
+        # validate_command returns a mapping in catalog order
         param_list = list(parameters.values()) if parameters else []
         
         # Log command execution start
@@ -772,7 +741,7 @@ class DeviceService:
         
         try:
             # Route to appropriate implementation
-            # For real mode, pass host/port for fallback support
+            # Real transport resolves the registered destination
             if self.use_mock:
                 result = await self.implementation.execute_command(
                     device_id=device_id,

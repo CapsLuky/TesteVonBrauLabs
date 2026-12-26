@@ -66,7 +66,7 @@ class TestDeviceServiceOrchestrator:
         result = await mock_mode_service.execute_command(
             device_id="device-001",
             command="READ_SENSOR",
-            parameters=["temperature"]
+            parameters={'0': 'temperature'}
         )
         
         # Should include execution_time_ms in result
@@ -84,7 +84,7 @@ class TestDeviceServiceOrchestrator:
         result = await mock_mode_service.execute_command(
             device_id="device-001",
             command="GET_STATUS",
-            parameters=[]
+            parameters={}
         )
         actual_elapsed_ms = int((time.time() - start_time) * 1000)
         
@@ -121,7 +121,7 @@ class TestDeviceServiceOrchestrator:
             await mock_mode_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
         
         # Should log execution start
@@ -142,7 +142,7 @@ class TestDeviceServiceOrchestrator:
             await mock_mode_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
         
         # Should log successful execution
@@ -168,7 +168,7 @@ class TestDeviceServiceOrchestrator:
                 await service.execute_command(
                     device_id="device-001",
                     command="READ_SENSOR",
-                    parameters=["temperature"]
+                    parameters={'0': 'temperature'}
                 )
         
         # Should log connection failure
@@ -214,7 +214,7 @@ class TestDeviceServiceOrchestrator:
         result = await service.execute_command(
             device_id="device-001",
             command="READ_SENSOR",
-            parameters=["temperature"]
+            parameters={'0': 'temperature'}
         )
         
         # Should get mock response
@@ -248,7 +248,7 @@ class TestDeviceServiceOrchestrator:
             await production_mode_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
         
         assert "not found in registry" in str(exc_info.value)
@@ -265,7 +265,7 @@ class TestDeviceServiceOrchestrator:
             await service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
         
         assert "Simulated connection failure" in str(exc_info.value)
@@ -281,7 +281,7 @@ class TestDeviceServiceOrchestrator:
                 await service.execute_command(
                     device_id="device-001",
                     command="READ_SENSOR",
-                    parameters=["temperature"]
+                    parameters={'0': 'temperature'}
                 )
         
         # Should log execution time even on failure
@@ -319,7 +319,7 @@ class TestDeviceServiceOrchestrator:
         result = await mock_mode_service.execute_command(
             device_id="device-001",
             command="READ_SENSOR",
-            parameters=["temperature", "humidity"]
+            parameters={'0': 'temperature', '1': 'humidity'}
         )
         
         # Should preserve all mock response fields
@@ -381,7 +381,7 @@ class TestDeviceServiceOrchestrator:
             mock_mode_service.execute_command(
                 device_id=f"device-{i:03d}",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
             for i in range(5)
         ]

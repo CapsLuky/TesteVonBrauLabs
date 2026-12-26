@@ -67,7 +67,7 @@ class TestTCPClientSendCommand:
         
         # Mock reader and writer
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         # Mock response reading
         async def mock_read_until_terminator(reader):
@@ -88,7 +88,7 @@ class TestTCPClientSendCommand:
         client = TCPClient(timeout=30)
         
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         async def mock_read_until_terminator(reader):
             return "temperature:25.5,humidity:60.2"
@@ -142,7 +142,7 @@ class TestTCPClientSendCommand:
         client = TCPClient(timeout=30)
         
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         async def mock_read_until_terminator(reader):
             return "OK"
@@ -161,7 +161,7 @@ class TestTCPClientSendCommand:
         client = TCPClient(timeout=30)
         
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         async def mock_read_error(reader):
             raise ConnectionError("Read failed")
@@ -242,7 +242,7 @@ class TestTCPClientTestConnection:
         client = TCPClient()
         
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         with patch('asyncio.open_connection', return_value=(mock_reader, mock_writer)):
             result = await client.test_connection("192.168.1.100", 23)
@@ -281,7 +281,7 @@ class TestTCPClientTestConnection:
         client = TCPClient()
         
         mock_reader = AsyncMock()
-        mock_writer = AsyncMock()
+        mock_writer = MagicMock(spec=asyncio.StreamWriter)
         
         with patch('asyncio.open_connection', return_value=(mock_reader, mock_writer)):
             await client.test_connection("192.168.1.100", 23)

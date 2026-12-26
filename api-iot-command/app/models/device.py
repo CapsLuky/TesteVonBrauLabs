@@ -17,6 +17,11 @@ class Parameter(BaseModel):
         name: Parameter name
         description: Parameter description
     """
+    type: str = "select"
+    options: list[str] = []
+    minimum: int | None = None
+    maximum: int | None = None
+    required: bool = True
     name: str = Field(..., description="Parameter name")
     description: str = Field(..., description="Parameter description")
 
@@ -32,8 +37,6 @@ class Command(BaseModel):
     commandString: str = Field(..., alias="commandString", description="Command string")
     parameters: List[Parameter] = Field(default_factory=list, description="Command parameters")
     
-    class Config:
-        populate_by_name = True
 
 
 class CommandDescription(BaseModel):
@@ -61,6 +64,10 @@ class Device(BaseModel):
         url: Device URL or endpoint
         commands: List of available commands
     """
+    location: str = ""
+    category: str = ""
+    available: bool = True
+    simulated: bool = True
     identifier: str = Field(..., description="Unique device identifier")
     description: str = Field(..., description="Device description")
     manufacturer: str = Field(..., description="Device manufacturer")
@@ -75,4 +82,5 @@ class DeviceList(BaseModel):
     Attributes:
         identifiers: List of device identifier strings
     """
+    summaries: list[Device] = []
     identifiers: List[str] = Field(default_factory=list, description="Device identifiers")

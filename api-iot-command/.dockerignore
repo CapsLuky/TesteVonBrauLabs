@@ -49,3 +49,4 @@ CURRENT_SESSION_SUMMARY.md
 *.log
 *.tmp
 .DS_Store
+.venv*/

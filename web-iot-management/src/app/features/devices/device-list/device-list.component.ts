@@ -1,6 +1,13 @@
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  signal,
+  computed,
+  inject,
+  OnInit,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Device } from '../../../shared/models/device.model';
 import { DeviceService } from '../services/device.service';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../../../shared/components/error-message/error-message.component';
@@ -25,13 +32,39 @@ import { HeaderComponent } from '../../../shared/components/header/header.compon
   templateUrl: './device-list.component.html',
   styleUrl: './device-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadingSpinnerComponent, ErrorMessageComponent, HeaderComponent]
+  imports: [LoadingSpinnerComponent, ErrorMessageComponent, HeaderComponent],
 })
 export class DeviceListComponent implements OnInit {
   private readonly deviceService = inject(DeviceService);
   private readonly router = inject(Router);
 
   // Signals for component state
+  readonly summaries = signal<Device[]>([]);
+  readonly query = signal('');
+  readonly availability = signal('');
+  readonly category = signal('');
+  readonly categories = computed(() => [
+    ...new Set(
+      this.summaries()
+        .map((d) => d.category)
+        .filter(Boolean),
+    ),
+  ]);
+  readonly available = computed(() => this.summaries().filter((d) => d.available === true).length);
+  readonly unavailable = computed(
+    () => this.summaries().filter((d) => d.available === false).length,
+  );
+  readonly filtered = computed(() =>
+    this.summaries().filter(
+      (d) =>
+        (!this.availability() || String(d.available) === this.availability()) &&
+        (!this.category() || d.category === this.category()) &&
+        [d.identifier, d.description, d.manufacturer, d.category, d.location]
+          .join(' ')
+          .toLowerCase()
+          .includes(this.query().trim().toLowerCase()),
+    ),
+  );
   readonly devices = signal<string[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
@@ -60,21 +93,32 @@ export class DeviceListComponent implements OnInit {
 
         if (response.isSuccess && response.value && response.value.identifiers) {
           this.devices.set(response.value.identifiers);
+          this.summaries.set(
+            response.value.summaries ??
+              response.value.identifiers.map((identifier) => ({
+                identifier,
+                description: identifier,
+                commands: [],
+                manufacturer: '',
+                url: '',
+              })),
+          );
         } else {
           // Handle API errors from errors array
-          const errorMsg = response.errors && response.errors.length > 0
-            ? response.errors[0].message
-            : 'Erro ao carregar dispositivos';
+          const errorMsg =
+            response.errors && response.errors.length > 0
+              ? response.errors[0].message
+              : 'Could not load devices';
           this.errorMessage.set(errorMsg);
           this.devices.set([]);
         }
       },
       error: (error) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Erro ao carregar dispositivos. Por favor, tente novamente.');
+        this.errorMessage.set('Could not load devices. Please try again.');
         this.devices.set([]);
         console.error('Error loading devices:', error);
-      }
+      },
     });
   }
 

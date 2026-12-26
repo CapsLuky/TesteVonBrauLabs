@@ -17,16 +17,15 @@ namespace Integration.Test;
 /// Task: 9.2 Testar integração end-to-end com mock
 /// Validates: Requirements 12.4, 12.5
 /// </summary>
-public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>>
+public class MockModeEndToEndTest : IClassFixture<DemoFactory>
 {
     private readonly HttpClient _client;
     private readonly JsonSerializerOptions _jsonOptions;
-    private const string BasicAuthToken = "YWRtaW46YWRtaW4xMjM="; // admin:admin123
 
-    public MockModeEndToEndTest(WebApplicationFactory<Program> factory)
+    public MockModeEndToEndTest(DemoFactory factory)
     {
         _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        DemoFactory.Login(_client).GetAwaiter().GetResult();
         
         // Configure JSON options to match API's camelCase naming
         _jsonOptions = new JsonSerializerOptions
@@ -55,7 +54,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<DeviceList>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess, $"Expected success but got errors: {string.Join(", ", result.Errors.Select(e => e.Message))}");
         Assert.NotNull(result.Value);
         Assert.NotEmpty(result.Value.Identifiers);
@@ -81,7 +79,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<Device>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         
@@ -127,7 +124,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         
@@ -174,7 +170,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
             var json = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
             
-            Assert.NotNull(result);
             Assert.True(result.IsSuccess, $"Command {cmd.Command} on {cmd.DeviceId} failed");
             Assert.NotNull(result.Value);
             Assert.True(result.Value.Success, $"Command execution failed: {result.Value.Error}");
@@ -210,7 +205,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
         
@@ -248,7 +242,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
         
@@ -274,7 +267,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var listJson = await listResponse.Content.ReadAsStringAsync();
         var listResult = JsonSerializer.Deserialize<Result<DeviceList>>(listJson, _jsonOptions);
         
-        Assert.NotNull(listResult);
         Assert.True(listResult.IsSuccess);
         Assert.NotEmpty(listResult.Value!.Identifiers);
         
@@ -286,7 +278,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var detailsJson = await detailsResponse.Content.ReadAsStringAsync();
         var detailsResult = JsonSerializer.Deserialize<Result<Device>>(detailsJson, _jsonOptions);
         
-        Assert.NotNull(detailsResult);
         Assert.True(detailsResult.IsSuccess);
         Assert.NotEmpty(detailsResult.Value!.Commands);
         
@@ -297,7 +288,7 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         // Fill required parameters
         foreach (var param in command.Command.Parameters)
         {
-            parameters[param.Name] = "test-value";
+            parameters[param.Name] = param.Options!.First();
         }
         
         var executeRequest = new
@@ -313,7 +304,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var executeJson = await executeResponse.Content.ReadAsStringAsync();
         var executeResult = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(executeJson, _jsonOptions);
         
-        Assert.NotNull(executeResult);
         Assert.True(executeResult.IsSuccess);
         Assert.NotNull(executeResult.Value);
         Assert.True(executeResult.Value.Success);
@@ -329,7 +319,7 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
     public async Task Request_WithoutAuth_WithMockMode_ShouldReturn401()
     {
         // Arrange
-        var factory = new WebApplicationFactory<Program>();
+        var factory = new DemoFactory();
         var clientWithoutAuth = factory.CreateClient();
         
         // Act
@@ -367,7 +357,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
             var json = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<Result<Device>>(json, _jsonOptions);
             
-            Assert.NotNull(result);
             Assert.True(result.IsSuccess, $"Failed to get device {deviceId}");
             Assert.NotNull(result.Value);
             Assert.Equal(deviceId, result.Value.Identifier);
@@ -408,7 +397,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.True(result.Value.Success);
@@ -449,7 +437,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
     }
 
@@ -467,7 +454,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var listJson = await listResponse.Content.ReadAsStringAsync();
         var listResult = JsonSerializer.Deserialize<Result<DeviceList>>(listJson, _jsonOptions);
         
-        Assert.NotNull(listResult);
         Assert.True(listResult.IsSuccess);
         Assert.NotNull(listResult.Value);
         Assert.Empty(listResult.Errors);
@@ -478,7 +464,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var detailsJson = await detailsResponse.Content.ReadAsStringAsync();
         var detailsResult = JsonSerializer.Deserialize<Result<Device>>(detailsJson, _jsonOptions);
         
-        Assert.NotNull(detailsResult);
         Assert.True(detailsResult.IsSuccess);
         Assert.NotNull(detailsResult.Value);
         Assert.Empty(detailsResult.Errors);
@@ -495,7 +480,6 @@ public class MockModeEndToEndTest : IClassFixture<WebApplicationFactory<Program>
         var executeJson = await executeResponse.Content.ReadAsStringAsync();
         var executeResult = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(executeJson, _jsonOptions);
         
-        Assert.NotNull(executeResult);
         Assert.True(executeResult.IsSuccess);
         Assert.NotNull(executeResult.Value);
         Assert.Empty(executeResult.Errors);

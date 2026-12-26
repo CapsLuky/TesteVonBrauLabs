@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+  withXhr,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { authInterceptor } from './auth.interceptor';
@@ -21,17 +27,17 @@ describe('authInterceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         AuthService,
         NotificationService,
         {
           provide: Router,
           useValue: {
-            navigate: jasmine.createSpy('navigate')
-          }
-        }
-      ]
+            navigate: vi.fn(),
+          },
+        },
+      ],
     });
 
     httpClient = TestBed.inject(HttpClient);
@@ -47,34 +53,34 @@ describe('authInterceptor', () => {
   });
 
   describe('Header Addition', () => {
-    it('should add Content-Type: application/json header to all requests', () => {
-      httpClient.get('/test').subscribe();
+    it('should add Accept: application/json header to all requests', () => {
+      httpClient.get('/api/test').subscribe();
 
-      const req = httpTestingController.expectOne('/test');
-      expect(req.request.headers.get('Content-Type')).toBe('application/json');
+      const req = httpTestingController.expectOne('/api/test');
+      expect(req.request.headers.get('Accept')).toBe('application/json');
 
       req.flush({});
     });
 
-    it('should add Authorization header with Basic Auth when user is authenticated', () => {
+    it('should add Authorization header with JWT when user is authenticated', () => {
       // Mock authenticated state
-      spyOn(authService, 'getAuthHeader').and.returnValue('Basic YWRtaW46YWRtaW4xMjM=');
+      vi.spyOn(authService, 'getAuthHeader').mockReturnValue('Bearer test-token');
 
-      httpClient.get('/test').subscribe();
+      httpClient.get('/api/test').subscribe();
 
-      const req = httpTestingController.expectOne('/test');
-      expect(req.request.headers.get('Authorization')).toBe('Basic YWRtaW46YWRtaW4xMjM=');
+      const req = httpTestingController.expectOne('/api/test');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer test-token');
 
       req.flush({});
     });
 
     it('should not add Authorization header when user is not authenticated', () => {
       // Mock unauthenticated state
-      spyOn(authService, 'getAuthHeader').and.returnValue('');
+      vi.spyOn(authService, 'getAuthHeader').mockReturnValue('');
 
-      httpClient.get('/test').subscribe();
+      httpClient.get('/api/test').subscribe();
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       expect(req.request.headers.has('Authorization')).toBe(false);
 
       req.flush({});
@@ -83,17 +89,17 @@ describe('authInterceptor', () => {
 
   describe('Error Handling - 401 Unauthorized', () => {
     it('should redirect to login on 401 error', () => {
-      spyOn(notificationService, 'error');
-      spyOn(authService, 'logout');
+      vi.spyOn(notificationService, 'error');
+      vi.spyOn(authService, 'logout');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Sessão expirada. Faça login novamente.');
+      expect(notificationService.error).toHaveBeenCalledWith('Session expired. Sign in again.');
       expect(authService.logout).toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalledWith(['/login']);
     });
@@ -101,87 +107,91 @@ describe('authInterceptor', () => {
 
   describe('Error Handling - 404 Not Found', () => {
     it('should display not found error notification on 404', () => {
-      spyOn(notificationService, 'error');
+      vi.spyOn(notificationService, 'error');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Not Found', { status: 404, statusText: 'Not Found' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Recurso não encontrado.');
+      expect(notificationService.error).toHaveBeenCalledWith('Resource not found.');
     });
   });
 
   describe('Error Handling - 500 Internal Server Error', () => {
     it('should display server error notification on 500', () => {
-      spyOn(notificationService, 'error');
+      vi.spyOn(notificationService, 'error');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Internal Server Error', { status: 500, statusText: 'Internal Server Error' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Erro no servidor. Tente novamente mais tarde.');
+      expect(notificationService.error).toHaveBeenCalledWith('Server error. Try again later.');
     });
   });
 
   describe('Error Handling - Network Errors', () => {
     it('should display connection error notification on network error (status 0)', () => {
-      spyOn(notificationService, 'error');
+      vi.spyOn(notificationService, 'error');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Network Error', { status: 0, statusText: 'Unknown Error' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Erro de conexão. Verifique sua internet.');
+      expect(notificationService.error).toHaveBeenCalledWith(
+        'Connection failed. Check the local services.',
+      );
     });
 
     it('should display connection error notification on client-side error', () => {
-      spyOn(notificationService, 'error');
+      vi.spyOn(notificationService, 'error');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Erro de conexão. Verifique sua internet.');
+      expect(notificationService.error).toHaveBeenCalledWith(
+        'Connection failed. Check the local services.',
+      );
     });
   });
 
   describe('Error Handling - Other Errors', () => {
     it('should display generic error notification for other HTTP errors', () => {
-      spyOn(notificationService, 'error');
+      vi.spyOn(notificationService, 'error');
 
-      httpClient.get('/test').subscribe({
-        error: () => {}
+      httpClient.get('/api/test').subscribe({
+        error: () => {},
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Bad Request', { status: 400, statusText: 'Bad Request' });
 
-      expect(notificationService.error).toHaveBeenCalledWith('Ocorreu um erro. Tente novamente.');
+      expect(notificationService.error).toHaveBeenCalledWith('Request failed. Try again.');
     });
   });
 
   describe('Error Propagation', () => {
-    it('should re-throw errors after handling them', (done) => {
-      httpClient.get('/test').subscribe({
+    it('should re-throw errors after handling them', () => {
+      httpClient.get('/api/test').subscribe({
         error: (error: HttpErrorResponse) => {
           expect(error.status).toBe(500);
-          done();
-        }
+          expect.assertions(1);
+        },
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush('Internal Server Error', { status: 500, statusText: 'Internal Server Error' });
     });
   });
@@ -190,11 +200,11 @@ describe('authInterceptor', () => {
     it('should not interfere with successful requests', () => {
       const mockData = { id: 1, name: 'Test' };
 
-      httpClient.get('/test').subscribe(data => {
+      httpClient.get('/api/test').subscribe((data) => {
         expect(data).toEqual(mockData);
       });
 
-      const req = httpTestingController.expectOne('/test');
+      const req = httpTestingController.expectOne('/api/test');
       req.flush(mockData);
     });
   });

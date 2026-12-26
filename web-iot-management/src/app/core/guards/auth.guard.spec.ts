@@ -5,24 +5,21 @@ import { authGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 
 describe('authGuard', () => {
-  let mockRouter: jasmine.SpyObj<Router>;
+  let mockRouter: Pick<import('vitest').Mocked<Router>, 'createUrlTree'>;
 
   beforeEach(() => {
     // Create mock Router
-    mockRouter = jasmine.createSpyObj('Router', ['createUrlTree']);
+    mockRouter = { createUrlTree: vi.fn() };
 
     TestBed.configureTestingModule({
-      providers: [
-        provideZonelessChangeDetection(),
-        { provide: Router, useValue: mockRouter }
-      ]
+      providers: [provideZonelessChangeDetection(), { provide: Router, useValue: mockRouter }],
     });
   });
 
   it('should allow access when user is authenticated', () => {
     // Arrange: Create mock AuthService with authenticated state
     const mockAuthService = {
-      isAuthenticated: signal(true)
+      isAuthenticated: signal(true),
     } as Partial<AuthService> as AuthService;
 
     TestBed.overrideProvider(AuthService, { useValue: mockAuthService });
@@ -31,9 +28,7 @@ describe('authGuard', () => {
     const mockState: any = { url: '/devices' };
 
     // Act
-    const result = TestBed.runInInjectionContext(() =>
-      authGuard(mockRoute, mockState)
-    );
+    const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
 
     // Assert
     expect(result).toBe(true);
@@ -43,7 +38,7 @@ describe('authGuard', () => {
   it('should redirect to login when user is not authenticated', () => {
     // Arrange: Create mock AuthService with unauthenticated state
     const mockAuthService = {
-      isAuthenticated: signal(false)
+      isAuthenticated: signal(false),
     } as Partial<AuthService> as AuthService;
 
     TestBed.overrideProvider(AuthService, { useValue: mockAuthService });
@@ -52,25 +47,22 @@ describe('authGuard', () => {
     const mockState: any = { url: '/devices' };
     const mockUrlTree = {} as UrlTree;
 
-    mockRouter.createUrlTree.and.returnValue(mockUrlTree);
+    mockRouter.createUrlTree.mockReturnValue(mockUrlTree);
 
     // Act
-    const result = TestBed.runInInjectionContext(() =>
-      authGuard(mockRoute, mockState)
-    );
+    const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
 
     // Assert
     expect(result).toBe(mockUrlTree);
-    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(
-      ['/login'],
-      { queryParams: { returnUrl: '/devices' } }
-    );
+    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/devices' },
+    });
   });
 
   it('should preserve original URL in returnUrl query parameter', () => {
     // Arrange
     const mockAuthService = {
-      isAuthenticated: signal(false)
+      isAuthenticated: signal(false),
     } as Partial<AuthService> as AuthService;
 
     TestBed.overrideProvider(AuthService, { useValue: mockAuthService });
@@ -79,24 +71,21 @@ describe('authGuard', () => {
     const mockState: any = { url: '/devices/device-001' };
     const mockUrlTree = {} as UrlTree;
 
-    mockRouter.createUrlTree.and.returnValue(mockUrlTree);
+    mockRouter.createUrlTree.mockReturnValue(mockUrlTree);
 
     // Act
-    TestBed.runInInjectionContext(() =>
-      authGuard(mockRoute, mockState)
-    );
+    TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
 
     // Assert
-    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(
-      ['/login'],
-      { queryParams: { returnUrl: '/devices/device-001' } }
-    );
+    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/devices/device-001' },
+    });
   });
 
   it('should preserve query parameters in original URL', () => {
     // Arrange
     const mockAuthService = {
-      isAuthenticated: signal(false)
+      isAuthenticated: signal(false),
     } as Partial<AuthService> as AuthService;
 
     TestBed.overrideProvider(AuthService, { useValue: mockAuthService });
@@ -105,24 +94,21 @@ describe('authGuard', () => {
     const mockState: any = { url: '/devices?filter=active' };
     const mockUrlTree = {} as UrlTree;
 
-    mockRouter.createUrlTree.and.returnValue(mockUrlTree);
+    mockRouter.createUrlTree.mockReturnValue(mockUrlTree);
 
     // Act
-    TestBed.runInInjectionContext(() =>
-      authGuard(mockRoute, mockState)
-    );
+    TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
 
     // Assert
-    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(
-      ['/login'],
-      { queryParams: { returnUrl: '/devices?filter=active' } }
-    );
+    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/devices?filter=active' },
+    });
   });
 
   it('should handle root path correctly', () => {
     // Arrange
     const mockAuthService = {
-      isAuthenticated: signal(false)
+      isAuthenticated: signal(false),
     } as Partial<AuthService> as AuthService;
 
     TestBed.overrideProvider(AuthService, { useValue: mockAuthService });
@@ -131,17 +117,14 @@ describe('authGuard', () => {
     const mockState: any = { url: '/' };
     const mockUrlTree = {} as UrlTree;
 
-    mockRouter.createUrlTree.and.returnValue(mockUrlTree);
+    mockRouter.createUrlTree.mockReturnValue(mockUrlTree);
 
     // Act
-    TestBed.runInInjectionContext(() =>
-      authGuard(mockRoute, mockState)
-    );
+    TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
 
     // Assert
-    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(
-      ['/login'],
-      { queryParams: { returnUrl: '/' } }
-    );
+    expect(mockRouter.createUrlTree).toHaveBeenCalledWith(['/login'], {
+      queryParams: { returnUrl: '/' },
+    });
   });
 });

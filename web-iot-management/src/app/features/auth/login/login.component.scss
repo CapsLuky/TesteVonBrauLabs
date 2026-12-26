@@ -1,6 +1,5 @@
-// Component-specific styles for LoginComponent
-// Most styling is handled by Tailwind utility classes
-
 :host {
-  display: block;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
 }

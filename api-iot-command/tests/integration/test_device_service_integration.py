@@ -32,7 +32,7 @@ class TestDeviceServiceIntegration:
         result = await device_service.execute_command(
             device_id="device-001",
             command="READ_SENSOR",
-            parameters=["temperature", "humidity"]
+            parameters={'0': 'temperature', '1': 'humidity'}
         )
         
         # Verify complete response
@@ -73,7 +73,7 @@ class TestDeviceServiceIntegration:
             result = await device_service.execute_command(
                 device_id=device_id,
                 command="GET_STATUS",
-                parameters=[]
+                parameters={}
             )
             results.append(result)
         
@@ -97,7 +97,7 @@ class TestDeviceServiceIntegration:
             device_service.execute_command(
                 device_id=device_id,
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
             for device_id in devices
         ]
@@ -119,7 +119,7 @@ class TestDeviceServiceIntegration:
             device_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             ),
             device_service.validate_connection(
                 device_id="device-002",
@@ -129,7 +129,7 @@ class TestDeviceServiceIntegration:
             device_service.execute_command(
                 device_id="device-003",
                 command="GET_STATUS",
-                parameters=[]
+                parameters={}
             ),
             device_service.validate_connection(
                 device_id="device-004",
@@ -169,7 +169,7 @@ class TestDeviceServiceIntegration:
             await device_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
         
         # Error should have been logged with timing (verified in unit tests)
@@ -206,7 +206,7 @@ class TestDeviceServiceIntegration:
             result = await device_service.execute_command(
                 device_id="device-001",
                 command=command,
-                parameters=params
+                parameters={str(i): v for i,v in enumerate(params)}
             )
             
             # All should include execution time

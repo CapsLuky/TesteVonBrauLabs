@@ -14,7 +14,7 @@ public static class HealthEndpoints
     {
         app.MapGet("/health", GetHealth)
             .WithName("Health")
-            .WithSummary("Verifica o status de saúde da API")
+            .WithSummary("Check service health")
             .Produces<HealthResponse>(200)
             .AllowAnonymous(); // Health endpoint deve ser acessível sem autenticação
 

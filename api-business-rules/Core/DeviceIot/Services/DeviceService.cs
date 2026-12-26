@@ -12,15 +12,17 @@ namespace Core.DeviceIot.Services;
 /// </summary>
 public class DeviceService : IDeviceService
 {
+    private readonly ICIoTDApiClient? _catalog;
     private readonly IPythonAgentClient _pythonAgent;
     private readonly ILogger<DeviceService> _logger;
 
     public DeviceService(
         IPythonAgentClient pythonAgent,
-        ILogger<DeviceService> logger)
+        ILogger<DeviceService> logger, ICIoTDApiClient? catalog = null)
     {
         _pythonAgent = pythonAgent;
         _logger = logger;
+        _catalog = catalog;
     }
 
     public async Task<Result<DeviceList>> GetAllDevicesAsync(CancellationToken cancellationToken = default)
@@ -61,32 +63,36 @@ public class DeviceService : IDeviceService
     
     public async Task<Result<Device>> CreateDeviceAsync(Device device, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Operação CreateDevice não suportada - usando mock estático");
-
-        // Operação não suportada no mock do Python Agent
-        return Result<Device>.Fail(new[] { 
-            new ErrorDetail(ErrorCodes.NotSupported, "Operação de criação não suportada no mock") 
-        });
+        var error = string.IsNullOrWhiteSpace(device.Identifier) ? "Device identifier is required"
+            : string.IsNullOrWhiteSpace(device.Description) ? "Device description is required"
+            : string.IsNullOrWhiteSpace(device.Manufacturer) ? "Device manufacturer is required" : null;
+        if (error != null) return Result<Device>.Fail([new(ErrorCodes.ValidationError, error)]);
+        if (_catalog != null) return await _catalog.CreateDeviceAsync(device, cancellationToken);
+        return Result<Device>.Fail([new(ErrorCodes.NotSupported, "The demo catalog is read-only.")]);
     }
 
     public async Task<Result<Device?>> UpdateDeviceAsync(string id, Device device, string? userId, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Operação UpdateDevice não suportada - usando mock estático");
-
-        // Operação não suportada no mock do Python Agent
-        return Result<Device?>.Fail(new[] { 
-            new ErrorDetail(ErrorCodes.NotSupported, "Operação de atualização não suportada no mock") 
-        });
+        if (_catalog != null)
+        {
+            var existing = await GetDeviceByIdAsync(id, cancellationToken);
+            if (!existing.IsSuccess) return Result<Device?>.Fail(existing.Errors);
+            var result = await _catalog.UpdateDeviceAsync(id, device, cancellationToken);
+            return result.IsSuccess ? Result<Device?>.Ok(result.Value) : Result<Device?>.Fail(result.Errors);
+        }
+        return Result<Device?>.Fail([new(ErrorCodes.NotSupported, "The demo catalog is read-only.")]);
     }
 
     public async Task<Result<Device?>> DeleteDeviceAsync(string id, string? userId, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Operação DeleteDevice não suportada - usando mock estático");
-
-        // Operação não suportada no mock do Python Agent
-        return Result<Device?>.Fail(new[] { 
-            new ErrorDetail(ErrorCodes.NotSupported, "Operação de remoção não suportada no mock") 
-        });
+        if (_catalog != null)
+        {
+            var existing = await GetDeviceByIdAsync(id, cancellationToken);
+            if (!existing.IsSuccess) return Result<Device?>.Fail(existing.Errors);
+            var result = await _catalog.DeleteDeviceAsync(id, cancellationToken);
+            return result.IsSuccess ? Result<Device?>.Ok(result.Value) : Result<Device?>.Fail(result.Errors);
+        }
+        return Result<Device?>.Fail([new(ErrorCodes.NotSupported, "The demo catalog is read-only.")]);
     }
 
     public async Task<Result<CommandExecutionResult>> ExecuteCommandAsync(
@@ -104,7 +110,7 @@ public class DeviceService : IDeviceService
         if (string.IsNullOrWhiteSpace(deviceId))
         {
             return Result<CommandExecutionResult>.Fail(new[] {
-                new ErrorDetail(ErrorCodes.ValidationError, "Identificador do dispositivo é obrigatório")
+                new ErrorDetail(ErrorCodes.ValidationError, "Device identifier is required")
             });
         }
 
@@ -112,7 +118,7 @@ public class DeviceService : IDeviceService
         if (string.IsNullOrWhiteSpace(commandName))
         {
             return Result<CommandExecutionResult>.Fail(new[] {
-                new ErrorDetail(ErrorCodes.ValidationError, "Nome do comando é obrigatório")
+                new ErrorDetail(ErrorCodes.ValidationError, "Command name is required")
             });
         }
 
@@ -121,13 +127,12 @@ public class DeviceService : IDeviceService
 
         if (!deviceResult.IsSuccess)
         {
-            _logger.LogWarning("Dispositivo {DeviceId} não encontrado", deviceId);
-            return Result<CommandExecutionResult>.Fail(new[] {
-                new ErrorDetail(ErrorCodes.DeviceNotFound, $"Dispositivo {deviceId} não encontrado")
-            });
+            return Result<CommandExecutionResult>.Fail(deviceResult.Errors);
         }
 
         var device = deviceResult.Value;
+        if (device?.Available == false)
+            return Result<CommandExecutionResult>.Fail([new(ErrorCodes.NetworkError, "Device unavailable")]);
 
         // Validar se o comando existe no schema do dispositivo
         var commandDesc = device?.Commands?.FirstOrDefault(c => 
@@ -140,26 +145,27 @@ public class DeviceService : IDeviceService
                 commandName,
                 deviceId);
             return Result<CommandExecutionResult>.Fail(new[] {
-                new ErrorDetail(ErrorCodes.CommandNotFound, $"Comando {commandName} não encontrado no dispositivo")
+                new ErrorDetail(ErrorCodes.CommandNotFound, $"Command {commandName} not found on this device")
             });
         }
 
-        // Validar parâmetros obrigatórios
-        var requiredParams = commandDesc.Command?.Parameters?.Select(p => p.Name).ToList() ?? new List<string>();
-        var providedParams = parameters?.Keys.ToList() ?? new List<string>();
-        var missingParams = requiredParams.Except(providedParams, StringComparer.OrdinalIgnoreCase).ToList();
+        var schema = commandDesc.Command.Parameters;
+        parameters ??= [];
+        var missing = schema.Where(p => p.Required && !parameters.ContainsKey(p.Name)).Select(p => p.Name).ToList();
+        if (missing.Count > 0)
+            return Result<CommandExecutionResult>.Fail([new(ErrorCodes.MissingParameters,
+                $"Missing required parameters: {string.Join(", ", missing)}")]);
 
-        if (missingParams.Any())
+        foreach (var (key, value) in parameters)
         {
-            _logger.LogWarning(
-                "Parâmetros obrigatórios ausentes para comando {Command}: {MissingParams}",
-                commandName,
-                string.Join(", ", missingParams));
-            return Result<CommandExecutionResult>.Fail(new[] {
-                new ErrorDetail(
-                    ErrorCodes.MissingParameters,
-                    $"Parâmetros obrigatórios ausentes: {string.Join(", ", missingParams)}")
-            });
+            var field = schema.SingleOrDefault(p => p.Name == key);
+            if (field == null || string.IsNullOrWhiteSpace(value)
+                || (field.Options is { Count: > 0 } && !field.Options.Contains(value))
+                || (field.Type == "integer" && (!int.TryParse(value, out var n) || n.ToString() != value
+                    || n < field.Minimum || n > field.Maximum))
+                || (field.Type == "time" && !TimeOnly.TryParseExact(value, "HH:mm",
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _)))
+                return Result<CommandExecutionResult>.Fail([new(ErrorCodes.InvalidParameter, "Invalid command parameter")]);
         }
 
         // Executar comando via Python Agent

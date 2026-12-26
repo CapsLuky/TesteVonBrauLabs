@@ -1,3 +1,4 @@
+using Core.Common;
 ﻿using Core.DeviceIot.Models;
 using Core.DeviceIot.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -18,45 +19,44 @@ public static class DeviceIotEndpoints
         {
             var devices = endpoints.MapGroup("/api/device")
                 .WithTags("Devices")
-                .WithOpenApi()
                 .RequireAuthorization(); // JWT Bearer authentication configured in Program.cs
 
             devices.MapGet("", GetDevices)
                 .WithName("GetDevices")
-                .WithSummary("Retorna uma lista contendo os identificadores dos dispositivos cadastrados na plataforma")
-                .Produces<DeviceList>(200)
+                .WithSummary("List device identifiers and summaries")
+                .Produces<Result<DeviceList>>(200)
                 .Produces(401);
 
             devices.MapPost("", CreateDevice)
                 .WithName("CreateDevice")
-                .WithSummary("Cadastra um novo dispositivo na plataforma")
+                .WithSummary("Create device (unsupported in demo)")
                 .Produces(201)
                 .ProducesValidationProblem();
 
             devices.MapGet("/{id}", GetDeviceById)
                 .WithName("GetDeviceById")
-                .WithSummary("Retorna os detalhes de um dispositivo")
-                .Produces<Device>(200)
+                .WithSummary("Get device and command schema")
+                .Produces<Result<Device>>(200)
                 .Produces(404);
 
             devices.MapPost("/{id}/execute-command", ExecuteCommand)
                 .WithName("ExecuteCommand")
-                .WithSummary("Executa um comando em um dispositivo IoT")
-                .Produces<CommandExecutionResult>(200)
+                .WithSummary("Run a validated command")
+                .Produces<Result<CommandExecutionResult>>(200)
                 .Produces(400)
                 .Produces(404);
 
             devices.MapPut("/{id}", UpdateDevice)
                 .WithName("UpdateDevice")
-                .WithSummary("Atualiza os dados de um dispositivo")
-                .Produces<Device>(200)
+                .WithSummary("Update device (unsupported in demo)")
+                .Produces<Result<Device>>(200)
                 .Produces(401)
                 .Produces(404);
 
             devices.MapDelete("/{id}", DeleteDevice)
                 .WithName("DeleteDevice")
-                .WithSummary("Remove os detalhes de um dispositivo")
-                .Produces<Device>(200)
+                .WithSummary("Delete device (unsupported in demo)")
+                .Produces<Result<Device>>(200)
                 .Produces(401)
                 .Produces(404);
 
@@ -107,10 +107,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao listar dispositivos");
+                logger.LogError(ex, "Device list unavailable");
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao listar dispositivos",
+                    title: "Internal server error",
+                    detail: "Device list unavailable",
                     statusCode: 500);
             }
         }
@@ -152,10 +152,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao criar dispositivo");
+                logger.LogError(ex, "Device creation failed");
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao criar dispositivo",
+                    title: "Internal server error",
+                    detail: "Device creation failed",
                     statusCode: 500);
             }
         }
@@ -209,10 +209,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao buscar dispositivo {DeviceId}", id);
+                logger.LogError(ex, "Device lookup failed {DeviceId}", id);
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao buscar dispositivo",
+                    title: "Internal server error",
+                    detail: "Device lookup failed",
                     statusCode: 500);
             }
         }
@@ -265,10 +265,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao atualizar dispositivo {DeviceId}", id);
+                logger.LogError(ex, "Device update failed {DeviceId}", id);
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao atualizar dispositivo",
+                    title: "Internal server error",
+                    detail: "Device update failed",
                     statusCode: 500);
             }
         }
@@ -319,10 +319,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao deletar dispositivo {DeviceId}", id);
+                logger.LogError(ex, "Device deletion failed {DeviceId}", id);
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao deletar dispositivo",
+                    title: "Internal server error",
+                    detail: "Device deletion failed",
                     statusCode: 500);
             }
         }
@@ -345,6 +345,8 @@ public static class DeviceIotEndpoints
         {
             try
             {
+                if (!string.IsNullOrEmpty(request.DeviceId) && request.DeviceId != id)
+                    return Results.BadRequest(Result<CommandExecutionResult>.Fail([new(ErrorCodes.ValidationError, "Device ID mismatch")]));
                 var result = await deviceService.ExecuteCommandAsync(
                     id,
                     request.Command,
@@ -387,10 +389,10 @@ public static class DeviceIotEndpoints
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Erro ao executar comando no dispositivo {DeviceId}", id);
+                logger.LogError(ex, "Command execution failed {DeviceId}", id);
                 return Results.Problem(
-                    title: "Erro interno do servidor",
-                    detail: "Erro ao executar comando no dispositivo",
+                    title: "Internal server error",
+                    detail: "Command execution failed",
                     statusCode: 500);
             }
         }

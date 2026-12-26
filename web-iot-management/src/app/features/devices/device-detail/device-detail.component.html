@@ -1,169 +1,49 @@
-<!-- Header with Logout -->
 <app-header />
-
-<div class="container-app">
-  <!-- Back Button -->
-  <div class="mb-6 mt-8">
-    <button
-      type="button"
-      class="btn-outline min-h-touch min-w-touch"
-      (click)="onBackToList()">
-      <svg
-        class="inline-block h-5 w-5 mr-2"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        aria-hidden="true">
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M15 19l-7-7 7-7" />
-      </svg>
-      Voltar para lista
-    </button>
-  </div>
-
-  <!-- Loading State -->
+<main class="wrap">
+  <button class="back" (click)="onBackToList()"><i class="arrow"></i>Device inventory</button>
   @if (isLoading()) {
     <app-loading-spinner />
-  }
-
-  <!-- Error State -->
-  @else if (errorMessage()) {
-    <app-error-message
-      [message]="errorMessage()!"
-      (retry)="onBackToList()" />
-  }
-
-  <!-- Device Details -->
-  @else if (device()) {
-    <div class="grid gap-4 lg:grid-cols-2">
-      <!-- Device Information Card -->
-      <div class="card">
-        <h1 class="text-2xl font-bold text-secondary-900 mb-4">
-          Informações do Dispositivo
-        </h1>
-
-        <div class="space-y-4">
-          <!-- Identifier -->
-          <div>
-            <label class="label">Identificador</label>
-            <p class="text-secondary-900 font-medium">
-              {{ device()!.identifier }}
-            </p>
-          </div>
-
-          <!-- Description -->
-          <div>
-            <label class="label">Descrição</label>
-            <p class="text-secondary-700">
-              {{ device()!.description }}
-            </p>
-          </div>
-
-          <!-- Manufacturer -->
-          <div>
-            <label class="label">Fabricante</label>
-            <p class="text-secondary-700">
-              {{ device()!.manufacturer }}
-            </p>
-          </div>
-
-          <!-- URL -->
-          <div>
-            <label class="label">URL</label>
-            <a
-              [href]="device()!.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-primary-600 hover:text-primary-700 underline break-all">
-              {{ device()!.url }}
-            </a>
-          </div>
-        </div>
+  } @else if (errorMessage()) {
+    <app-error-message [message]="errorMessage()!" (retry)="loadDevice()" />
+  } @else if (device(); as d) {
+    <section class="hero detail">
+      <div class="eyebrow">{{ d.category }} · {{ d.identifier }}</div>
+      <h1>{{ d.description }}</h1>
+      <div class="meta">
+        <span class="badge" [class.down]="d.available === false">{{
+          d.available === false ? 'Unavailable' : 'Available'
+        }}</span
+        >{{ d.manufacturer }} <span><i class="pin"></i>{{ d.location }}</span>
       </div>
-
-      <!-- Commands Section -->
-      <div class="card">
-        <h2 class="text-2xl font-bold text-secondary-900 mb-4">
-          Comandos Disponíveis
-        </h2>
-
-        <!-- No Commands Message -->
-        @if (!hasCommands()) {
-          <div class="text-center py-8">
-            <svg
-              class="mx-auto h-12 w-12 text-secondary-400 mb-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <p class="text-secondary-600">
-              Este dispositivo não possui comandos disponíveis.
-            </p>
-          </div>
+    </section>
+    @if (d.available === false) {
+      <section class="panel" role="status">
+        <h2>Device unavailable</h2>
+        <p>This sensor simulates a connection failure. Commands are disabled.</p>
+      </section>
+    } @else if (!hasCommands()) {
+      <p>No commands available for this device</p>
+    } @else {
+      <div class="columns">
+        <section class="panel actions">
+          <h2>Commands</h2>
+          @for (cmd of d.commands; track cmd.operation ?? cmd.name) {
+            <button [attr.aria-pressed]="selectedCommand() === cmd" (click)="onCommandSelect(cmd)">
+              <span
+                >{{ cmd.description }}<code>{{ cmd.operation ?? cmd.name }}</code></span
+              ><i class="arrow"></i>
+            </button>
+          }
+        </section>
+        @if (selectedCommand(); as cmd) {
+          <app-command-form [deviceId]="d.identifier" [command]="cmd" />
+        } @else {
+          <section class="panel">
+            <h2>Command settings</h2>
+            <p>Select a command to see its parameters.</p>
+          </section>
         }
-
-        <!-- Commands List -->
-        @else {
-          <div class="space-y-3">
-            @for (command of device()!.commands; track command.name) {
-              <button
-                type="button"
-                class="w-full text-left p-4 rounded-lg border-2 transition-all duration-200 min-h-touch"
-                [class.border-primary-500]="selectedCommand()?.name === command.name"
-                [class.bg-primary-50]="selectedCommand()?.name === command.name"
-                [class.border-secondary-200]="selectedCommand()?.name !== command.name"
-                [class.hover:border-primary-300]="selectedCommand()?.name !== command.name"
-                (click)="onCommandSelect(command)">
-                <div class="flex items-start justify-between">
-                  <div class="flex-1">
-                    <h3 class="font-semibold text-secondary-900 mb-1">
-                      {{ command.name }}
-                    </h3>
-                    <p class="text-sm text-secondary-600">
-                      {{ command.description }}
-                    </p>
-                    @if (command.command.parameters.length > 0) {
-                      <span class="badge-primary mt-2 inline-block">
-                        {{ command.command.parameters.length }} parâmetro(s)
-                      </span>
-                    }
-                  </div>
-                  @if (selectedCommand()?.name === command.name) {
-                    <svg
-                      class="h-6 w-6 text-primary-600 flex-shrink-0 ml-2"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                      aria-hidden="true">
-                      <path
-                        fill-rule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                        clip-rule="evenodd" />
-                    </svg>
-                  }
-                </div>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Command Form Section -->
-    @if (selectedCommand()) {
-      <div class="mt-6">
-        <app-command-form
-          [deviceId]="device()!.identifier"
-          [command]="selectedCommand()!" />
       </div>
     }
   }
-</div>
+</main>

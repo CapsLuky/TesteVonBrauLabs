@@ -4,6 +4,7 @@ namespace Core.DeviceIot.Models;
 /// Representa uma requisição de execução de comando para o Python Agent.
 /// Esta classe encapsula os dados necessários para executar um comando em um dispositivo IoT.
 /// </summary>
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public record CommandExecutionRequest
 {
     /// <summary>

@@ -65,7 +65,7 @@ class TestDeviceDetailsFlow:
         assert isinstance(device["commands"], list)
         if len(device["commands"]) > 0:
             command = device["commands"][0]
-            assert "name" in command
+            assert "operation" in command
             assert "description" in command
             assert "command" in command
             

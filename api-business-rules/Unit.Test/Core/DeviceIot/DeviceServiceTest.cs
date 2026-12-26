@@ -15,6 +15,7 @@ namespace Unit.Test.Core.DeviceIot;
 /// </summary>
 public class DeviceServiceTest
 {
+    private readonly Mock<ICIoTDApiClient> _catalog = new();
     private readonly Mock<IPythonAgentClient> _mockPythonAgent;
     private readonly Mock<ILogger<DeviceService>> _mockLogger;
     private readonly DeviceService _sut; // System Under Test
@@ -30,7 +31,7 @@ public class DeviceServiceTest
         
         _sut = new DeviceService(
             _mockPythonAgent.Object,
-            _mockLogger.Object);
+            _mockLogger.Object, _catalog.Object);
     }
 
     #region GetAllDevicesAsync Tests
@@ -296,7 +297,7 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.ValidationError);
-        result.Errors.First().Message.Should().Contain("Identificador do dispositivo é obrigatório");
+        result.Errors.First().Message.Should().Contain("Device identifier is required");
         
         _mockPythonAgent.Verify(
             x => x.GetDeviceByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), 
@@ -322,7 +323,7 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.ValidationError);
-        result.Errors.First().Message.Should().Contain("Nome do comando é obrigatório");
+        result.Errors.First().Message.Should().Contain("Command name is required");
     }
 
     /// <summary>
@@ -394,7 +395,7 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.CommandNotFound);
-        result.Errors.First().Message.Should().Contain($"Comando {commandName} não encontrado");
+        result.Errors.First().Message.Should().Contain($"Command {commandName} not found");
         
         _mockPythonAgent.Verify(
             x => x.ExecuteCommandAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<CancellationToken>()), 
@@ -477,7 +478,7 @@ public class DeviceServiceTest
             Commands = new List<CommandDescription>()
         };
         
-        _mockPythonAgent
+        _catalog
             .Setup(x => x.CreateDeviceAsync(device, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Device>.Ok(device));
 
@@ -490,7 +491,7 @@ public class DeviceServiceTest
         result.Value.Should().NotBeNull();
         result.Value!.Identifier.Should().Be("device-001");
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.CreateDeviceAsync(device, It.IsAny<CancellationToken>()), 
             Times.Once);
     }
@@ -519,9 +520,9 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.ValidationError);
-        result.Errors.First().Message.Should().Contain("Identificador do dispositivo é obrigatório");
+        result.Errors.First().Message.Should().Contain("Device identifier is required");
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.CreateDeviceAsync(It.IsAny<Device>(), It.IsAny<CancellationToken>()), 
             Times.Never);
     }
@@ -550,7 +551,7 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.ValidationError);
-        result.Errors.First().Message.Should().Contain("Descrição do dispositivo é obrigatória");
+        result.Errors.First().Message.Should().Contain("Device description is required");
     }
 
     /// <summary>
@@ -577,7 +578,7 @@ public class DeviceServiceTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.ValidationError);
-        result.Errors.First().Message.Should().Contain("Fabricante do dispositivo é obrigatório");
+        result.Errors.First().Message.Should().Contain("Device manufacturer is required");
     }
 
     #endregion
@@ -615,7 +616,7 @@ public class DeviceServiceTest
             .Setup(x => x.GetDeviceByIdAsync(deviceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Device>.Ok(existingDevice));
         
-        _mockPythonAgent
+        _catalog
             .Setup(x => x.UpdateDeviceAsync(deviceId, updatedDevice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Device>.Ok(updatedDevice));
 
@@ -629,7 +630,7 @@ public class DeviceServiceTest
         result.Value!.Description.Should().Be("New Description");
         result.Value.Manufacturer.Should().Be("New Manufacturer");
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.UpdateDeviceAsync(deviceId, updatedDevice, It.IsAny<CancellationToken>()), 
             Times.Once);
     }
@@ -667,7 +668,7 @@ public class DeviceServiceTest
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.DeviceNotFound);
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.UpdateDeviceAsync(It.IsAny<string>(), It.IsAny<Device>(), It.IsAny<CancellationToken>()), 
             Times.Never);
     }
@@ -698,7 +699,7 @@ public class DeviceServiceTest
             .Setup(x => x.GetDeviceByIdAsync(deviceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Device>.Ok(device));
         
-        _mockPythonAgent
+        _catalog
             .Setup(x => x.DeleteDeviceAsync(deviceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<Device>.Ok(device));
 
@@ -711,7 +712,7 @@ public class DeviceServiceTest
         result.Value.Should().NotBeNull();
         result.Value!.Identifier.Should().Be(deviceId);
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.DeleteDeviceAsync(deviceId, It.IsAny<CancellationToken>()), 
             Times.Once);
     }
@@ -741,7 +742,7 @@ public class DeviceServiceTest
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.DeviceNotFound);
         
-        _mockPythonAgent.Verify(
+        _catalog.Verify(
             x => x.DeleteDeviceAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), 
             Times.Never);
     }

@@ -22,13 +22,12 @@ namespace Integration.Test;
 /// 
 /// Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.5
 /// </summary>
-public class ResilienceAndRetryTest : IClassFixture<WebApplicationFactory<Program>>
+public class ResilienceAndRetryTest : IClassFixture<DemoFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly DemoFactory _factory;
     private readonly JsonSerializerOptions _jsonOptions;
-    private const string BasicAuthToken = "YWRtaW46YWRtaW4xMjM="; // admin:admin123
 
-    public ResilienceAndRetryTest(WebApplicationFactory<Program> factory)
+    public ResilienceAndRetryTest(DemoFactory factory)
     {
         _factory = factory;
         
@@ -130,7 +129,6 @@ public class ResilienceAndRetryTest : IClassFixture<WebApplicationFactory<Progra
     public void RetryPolicy_ShouldUseExponentialBackoff()
     {
         // Arrange
-        const int retryCount = 3;
         const int retryDelaySeconds = 2;
         
         // Act - Calculate delays for each retry attempt

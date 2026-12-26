@@ -39,11 +39,8 @@ class Config(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     
-    class Config:
-        """Pydantic configuration."""
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = False
+    model_config = {"env_file": ".env", "env_file_encoding":"utf-8", "case_sensitive":False}
+    destinations: dict[str, tuple[str, int]] = {}
     
     def validate_config(self) -> None:
         """

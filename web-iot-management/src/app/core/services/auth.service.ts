@@ -1,166 +1,72 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
-import { environment } from '../../../environments/environment';
+import { Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 
-/**
- * Response from the login endpoint containing the JWT token.
- */
-interface LoginResponse {
-  token: string;
-}
-
-/**
- * Authentication service managing user authentication state using Angular signals.
- * Authenticates users via JWT tokens, persists state in sessionStorage,
- * and provides Bearer token headers for HTTP requests.
- */
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
-
-  private readonly STORAGE_KEY = 'auth_state';
-  private readonly TOKEN_KEY = 'jwt_token';
-  private readonly USER_KEY = 'current_user';
-
-  // Private writable signals
-  private readonly _isAuthenticated = signal<boolean>(this.loadAuthState());
-  private readonly _currentUser = signal<string | null>(this.loadCurrentUser());
-
-  // Public readonly signals
-  readonly isAuthenticated = this._isAuthenticated.asReadonly();
-  readonly currentUser = this._currentUser.asReadonly();
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private user = signal<string | null>(null);
+  private authenticated = signal(false);
+  private timer?: ReturnType<typeof setTimeout>;
+  readonly currentUser = this.user.asReadonly();
+  readonly isAuthenticated = this.authenticated.asReadonly();
 
   constructor() {
-    // Restore authentication state from sessionStorage on service initialization
-    this.restoreAuthState();
+    this.restore();
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  /**
-   * Authenticates user with provided credentials via JWT.
-   * Calls the backend /api/auth/login endpoint to obtain a JWT token.
-   * Persists authentication state and token in sessionStorage on success.
-   *
-   * @param username - Username to authenticate
-   * @param password - Password to authenticate
-   * @returns Observable<boolean> - true if authentication successful, false otherwise
-   */
-  login(username: string, password: string): Observable<boolean> {
-    const loginUrl = `${environment.apiUrl}/auth/login`;
-
-    return this.http.post<LoginResponse>(loginUrl, { username, password }).pipe(
-      map((response) => {
-        if (response && response.token) {
-          // Update signals
-          this._isAuthenticated.set(true);
-          this._currentUser.set(username);
-
-          // Persist state in sessionStorage
-          this.persistAuthState(username, response.token);
-
-          return true;
-        }
-
-        // Clear state on failed login
-        this.clearAuthState();
-        return false;
+  login(username: string, password: string) {
+    return this.http.post<{ token: string }>('/api/auth/login', { username, password }).pipe(
+      map(({ token }) => {
+        sessionStorage.setItem('jwt_token', token);
+        sessionStorage.setItem('current_user', username);
+        return this.restore();
       }),
       catchError(() => {
-        // Clear state on error
-        this.clearAuthState();
+        this.logout();
         return of(false);
-      })
+      }),
     );
   }
 
-  /**
-   * Logs out the current user.
-   * Clears authentication state from signals and sessionStorage.
-   */
-  logout(): void {
-    // Clear signals
-    this._isAuthenticated.set(false);
-    this._currentUser.set(null);
-
-    // Clear sessionStorage
-    this.clearAuthState();
+  getToken() {
+    return sessionStorage.getItem('jwt_token');
   }
 
-  /**
-   * Returns the JWT Bearer token for HTTP requests.
-   *
-   * @returns string | null - JWT token or null if not authenticated
-   */
-  getToken(): string | null {
-    return sessionStorage.getItem(this.TOKEN_KEY);
+  getAuthHeader() {
+    return this.restore() ? 'Bearer ' + this.getToken() : '';
   }
 
-  /**
-   * Returns the Bearer Auth header value for HTTP requests.
-   *
-   * @returns string - Bearer Auth header value (e.g., "Bearer eyJhbGc...")
-   */
-  getAuthHeader(): string {
-    const token = this.getToken();
-
-    if (!token) {
-      return '';
+  private restore() {
+    clearTimeout(this.timer);
+    const user = sessionStorage.getItem('current_user');
+    const payload = this.getToken()?.split('.')[1];
+    try {
+      const { exp } = JSON.parse(atob((payload ?? '').replace(/-/g, '+').replace(/_/g, '/')));
+      const remaining = exp * 1000 - Date.now();
+      if (user && Number.isFinite(remaining) && remaining > 0) {
+        this.user.set(user);
+        this.authenticated.set(true);
+        this.timer = setTimeout(() => {
+          this.logout();
+          this.router.navigate(['/login']);
+        }, remaining);
+        return true;
+      }
+    } catch {
+      /* Missing or malformed local session */
     }
-
-    return `Bearer ${token}`;
+    this.logout();
+    return false;
   }
 
-  /**
-   * Persists authentication state in sessionStorage
-   */
-  private persistAuthState(username: string, token: string): void {
-    sessionStorage.setItem(this.STORAGE_KEY, 'true');
-    sessionStorage.setItem(this.TOKEN_KEY, token);
-    sessionStorage.setItem(this.USER_KEY, username);
-  }
-
-  /**
-   * Clears authentication state from sessionStorage
-   */
-  private clearAuthState(): void {
-    sessionStorage.removeItem(this.STORAGE_KEY);
-    sessionStorage.removeItem(this.TOKEN_KEY);
-    sessionStorage.removeItem(this.USER_KEY);
-  }
-
-  /**
-   * Loads authentication state from sessionStorage
-   */
-  private loadAuthState(): boolean {
-    return sessionStorage.getItem(this.STORAGE_KEY) === 'true';
-  }
-
-  /**
-   * Loads current user from sessionStorage
-   */
-  private loadCurrentUser(): string | null {
-    return sessionStorage.getItem(this.USER_KEY);
-  }
-
-  /**
-   * Restores authentication state from sessionStorage on service initialization
-   */
-  private restoreAuthState(): void {
-    const isAuth = this.loadAuthState();
-    const user = this.loadCurrentUser();
-    const token = this.getToken();
-
-    if (isAuth && user && token) {
-      this._isAuthenticated.set(true);
-      this._currentUser.set(user);
-    } else {
-      // Clear inconsistent state
-      this.clearAuthState();
-      this._isAuthenticated.set(false);
-      this._currentUser.set(null);
-    }
+  logout() {
+    clearTimeout(this.timer);
+    this.user.set(null);
+    this.authenticated.set(false);
+    for (const key of ['jwt_token', 'current_user', 'auth_state']) sessionStorage.removeItem(key);
   }
 }

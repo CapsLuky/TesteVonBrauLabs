@@ -55,7 +55,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id="test-device-001",
                 command=command,
-                parameters=parameters
+                parameters={str(i): v for i,v in enumerate(parameters)}
             )
             
             # Verify response is simulated (contains expected data)
@@ -104,7 +104,7 @@ class TestMockModeValidation:
             await mock_device_service.execute_command(
                 device_id=f"device-{i:03d}",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
             
             elapsed_ms = (time.time() - start_time) * 1000
@@ -142,7 +142,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id="device-001",
                 command=command,
-                parameters=parameters
+                parameters={str(i): v for i,v in enumerate(parameters)}
             )
             
             elapsed_ms = (time.time() - start_time) * 1000
@@ -185,7 +185,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature"]
+                parameters={'0': 'temperature'}
             )
             
             # Verify response is returned successfully
@@ -233,7 +233,7 @@ class TestMockModeValidation:
             mock_device_service.execute_command(
                 device_id=f"device-{i:03d}",
                 command="READ_SENSOR",
-                parameters=["temperature", "humidity"]
+                parameters={'0': 'temperature', '1': 'humidity'}
             )
             for i in range(20)
         ]
@@ -271,7 +271,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id="device-001",
                 command="READ_SENSOR",
-                parameters=["temperature", "humidity", "pressure"]
+                parameters={'0': 'temperature', '1': 'humidity', '2': 'pressure'}
             )
             results.append(result)
         
@@ -314,7 +314,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id=device_id,
                 command="GET_STATUS",
-                parameters=[]
+                parameters={}
             )
             
             # Verify response is valid
@@ -345,7 +345,7 @@ class TestMockModeValidation:
                 await service_with_failures.execute_command(
                     device_id=f"device-{i:03d}",
                     command="READ_SENSOR",
-                    parameters=["temperature"]
+                    parameters={'0': 'temperature'}
                 )
                 successes += 1
             except ConnectionError as e:
@@ -376,7 +376,7 @@ class TestMockModeValidation:
             result = await mock_device_service.execute_command(
                 device_id="device-001",
                 command=command,
-                parameters=parameters
+                parameters={str(i): v for i,v in enumerate(parameters)}
             )
             
             # Verify response reflects the parameters

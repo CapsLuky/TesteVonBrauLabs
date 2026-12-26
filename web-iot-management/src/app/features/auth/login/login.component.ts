@@ -14,34 +14,27 @@ import { AuthService } from '../../../core/services/auth.service';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule]
+  imports: [ReactiveFormsModule],
 })
 export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  // Default credentials for demo
-  private readonly DEFAULT_USERNAME = 'admin';
-  private readonly DEFAULT_PASSWORD = 'admin123';
-
-  // Signals for component state
-  readonly username = signal<string>(this.DEFAULT_USERNAME);
-  readonly password = signal<string>(this.DEFAULT_PASSWORD);
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   private readonly formValidSignal = signal<boolean>(false);
 
-  // Reactive form with pre-filled values
+  // Reactive form with empty fields
   readonly loginForm = new FormGroup({
-    username: new FormControl(this.DEFAULT_USERNAME, {
+    username: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
-    password: new FormControl(this.DEFAULT_PASSWORD, {
+    password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
-    })
+      validators: [Validators.required],
+    }),
   });
 
   // Computed signal for form validation
@@ -62,7 +55,7 @@ export class LoginComponent {
    * Authenticates user via AuthService and redirects on success.
    */
   onSubmit(): void {
-    if (!this.isFormValid()) {
+    if (!this.isFormValid() || this.isLoading()) {
       return;
     }
 
@@ -73,27 +66,25 @@ export class LoginComponent {
     const username = this.loginForm.value.username!;
     const password = this.loginForm.value.password!;
 
-    // Update signals
-    this.username.set(username);
-    this.password.set(password);
 
     // Authenticate
     this.authService.login(username, password).subscribe({
       next: (success) => {
         this.isLoading.set(false);
 
+        this.loginForm.controls.password.reset();
         if (success) {
           // Get return URL from query params or default to /devices
           const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/devices';
           this.router.navigate([returnUrl]);
         } else {
-          this.errorMessage.set('Credenciais inválidas. Por favor, tente novamente.');
+          this.errorMessage.set('Incorrect username or password. Try again.');
         }
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Erro ao fazer login. Por favor, tente novamente.');
-      }
+        this.errorMessage.set('Could not sign in. Try again.');
+      },
     });
   }
 }

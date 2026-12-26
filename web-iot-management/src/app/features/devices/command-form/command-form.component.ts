@@ -1,3 +1,5 @@
+import { DatePipe, JsonPipe, TitleCasePipe } from '@angular/common';
+import { Subscription } from 'rxjs';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,7 +29,7 @@ import { NotificationService } from '../../../core/services/notification.service
  */
 @Component({
   selector: 'app-command-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe, JsonPipe, TitleCasePipe],
   templateUrl: './command-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +48,10 @@ export class CommandFormComponent {
   // State signals
   readonly form = signal<FormGroup>(new FormGroup({}));
   readonly isExecuting = signal<boolean>(false);
+  readonly result = signal<CommandExecutionResult | null>(null);
+  readonly failure = signal('');
+  private pending?: Subscription;
+  used = '';
   readonly executionResult = signal<string | null>(null);
   readonly formValid = signal<boolean>(false);
 
@@ -61,8 +67,8 @@ export class CommandFormComponent {
 
   constructor() {
     // Rebuild form whenever command changes
-    effect(() => {
-      const cmd = this.command();
+    effect((cleanup) => {
+      cleanup(() => this.pending?.unsubscribe());
       this.buildForm();
     });
   }
@@ -73,11 +79,25 @@ export class CommandFormComponent {
    */
   buildForm(): void {
     const cmd = this.command();
+    this.isExecuting.set(false);
+    this.result.set(null);
+    this.failure.set('');
+    this.executionResult.set(null);
     const controls: { [key: string]: FormControl } = {};
 
     // Create a FormControl for each parameter
     cmd.command.parameters.forEach((param) => {
-      controls[param.name] = new FormControl('', [Validators.required]);
+      const rules = param.required === false ? [] : [Validators.required];
+      if (param.options?.length)
+        rules.push((c) => (param.options?.includes(c.value) ? null : { option: true }));
+      if (param.type === 'integer')
+        rules.push(
+          Validators.pattern(/^[1-9][0-9]*$/),
+          Validators.min(param.minimum!),
+          Validators.max(param.maximum!),
+        );
+      if (param.type === 'time') rules.push(Validators.pattern(/^([01][0-9]|2[0-3]):[0-5][0-9]$/));
+      controls[param.name] = new FormControl('', rules);
     });
 
     // Update the form signal with the new FormGroup
@@ -126,7 +146,13 @@ export class CommandFormComponent {
     };
 
     // Execute command via DeviceService
-    this.deviceService.executeCommand(this.deviceId(), request).subscribe({
+    this.result.set(null);
+    this.failure.set('');
+    this.used =
+      Object.entries(request.parameters)
+        .map(([k, v]) => k + ' = ' + v)
+        .join(', ') || 'None';
+    this.pending = this.deviceService.executeCommand(this.deviceId(), request).subscribe({
       next: (response) => {
         this.isExecuting.set(false);
 
@@ -135,13 +161,11 @@ export class CommandFormComponent {
           this.executionResult.set(result.response);
 
           if (result.success) {
-            this.notificationService.success(
-              `Comando executado com sucesso: ${result.response}`
-            );
+            this.result.set(result);
+            if (!result.data)
+              this.notificationService.success('Command completed: ' + result.response);
           } else {
-            this.notificationService.error(
-              `Erro ao executar comando: ${result.error || 'Erro desconhecido'}`
-            );
+            this.notificationService.error(`Command failed: ${result.error || 'Unknown error'}`);
           }
 
           // Emit event to parent component
@@ -151,16 +175,20 @@ export class CommandFormComponent {
           const errorMessage =
             response.errors.length > 0
               ? response.errors.map((e) => e.message).join(', ')
-              : 'Erro ao executar comando';
+              : 'Command failed';
           this.notificationService.error(errorMessage);
         }
       },
       error: (error) => {
         this.isExecuting.set(false);
-        console.error('Error executing command:', error);
-        this.notificationService.error(
-          'Erro ao executar comando. Tente novamente.'
+        this.failure.set(
+          error.status === 504
+            ? 'Command timed out. Try again.'
+            : error.status === 503
+              ? 'Device unavailable.'
+              : 'Check the parameters and try again.',
         );
+        this.notificationService.error('Command failed. Try again.');
       },
     });
   }
@@ -170,6 +198,8 @@ export class CommandFormComponent {
    * Clears all field values and validation states
    */
   onReset(): void {
+    this.result.set(null);
+    this.failure.set('');
     this.form().reset();
     this.executionResult.set(null);
   }

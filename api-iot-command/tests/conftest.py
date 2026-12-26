@@ -55,3 +55,8 @@ def real_config():
         tcp_timeout=5,
         log_level="DEBUG"
     )
+
+@pytest.fixture(autouse=True)
+def isolate_rate_limits():
+    from app.main import limiter
+    limiter.reset()

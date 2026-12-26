@@ -1,105 +1,76 @@
-<!-- Header with Logout -->
 <app-header />
-
-<div class="container-app">
-  <!-- Page Header -->
-  <div class="mb-8 mt-8">
-    <h1 class="text-3xl font-bold text-secondary-900 mb-2">
-      Dispositivos IoT
-    </h1>
-    <p class="text-secondary-600">
-      Selecione um dispositivo para visualizar detalhes e executar comandos
-    </p>
-  </div>
-
-  <!-- Loading State -->
+<main class="wrap dashboard">
+  <section class="hero">
+    <div class="eyebrow">Precision agriculture</div>
+    <h1>Device overview</h1>
+    @if (!isLoading() && !errorMessage()) {
+      <ul class="counts">
+        <li>
+          <strong>{{ devices().length }}</strong
+          >Registered
+        </li>
+        <li>
+          <strong>{{ available() }}</strong
+          >Available
+        </li>
+        <li>
+          <strong>{{ unavailable() }}</strong
+          >Unavailable
+        </li>
+      </ul>
+    }
+  </section>
   @if (isLoading()) {
     <app-loading-spinner />
-  }
-
-  <!-- Error State -->
-  @else if (errorMessage()) {
-    <app-error-message
-      [message]="errorMessage()!"
-      (retry)="onRetry()" />
-  }
-
-  <!-- Empty State -->
-  @else if (!hasDevices()) {
-    <div class="card max-w-md mx-auto text-center">
-      <div class="mb-4">
-        <svg
-          class="mx-auto h-12 w-12 text-secondary-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          aria-hidden="true">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-        </svg>
-      </div>
-      <h3 class="text-lg font-semibold text-secondary-900 mb-2">
-        Nenhum dispositivo disponível
-      </h3>
-      <p class="text-secondary-600">
-        Não há dispositivos IoT cadastrados no momento.
-      </p>
+  } @else if (errorMessage()) {
+    <app-error-message [message]="errorMessage()!" (retry)="onRetry()" />
+  } @else if (!hasDevices()) {
+    <p>No devices registered.</p>
+  } @else {
+    <div class="toolbar">
+      <h2>Device inventory</h2>
+      <label class="search"
+        ><i class="magnify"></i
+        ><input
+          type="search"
+          aria-label="Search devices"
+          placeholder="Search devices"
+          (input)="query.set($any($event.target).value)"
+      /></label>
+      <select aria-label="Category" (change)="category.set($any($event.target).value)">
+        <option value="">All categories</option>
+        @for (c of categories(); track c) {
+          <option>{{ c }}</option>
+        }
+      </select>
+      <select aria-label="Availability" (change)="availability.set($any($event.target).value)">
+        <option value="">All statuses</option>
+        <option value="true">Available</option>
+        <option value="false">Unavailable</option>
+      </select>
     </div>
-  }
-
-  <!-- Device List -->
-  @else {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      @for (device of devices(); track device) {
-        <button
-          type="button"
-          class="card-hover text-left min-h-touch min-w-touch"
-          (click)="onDeviceClick(device)">
-          <!-- Device Icon -->
-          <div class="flex items-center mb-3">
-            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-              <svg
-                class="h-6 w-6 text-primary-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden="true">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-              </svg>
-            </div>
-            <div class="ml-3 flex-1">
-              <h3 class="text-lg font-semibold text-secondary-900">
-                {{ device }}
-              </h3>
-            </div>
-            <!-- Arrow Icon -->
-            <svg
-              class="h-5 w-5 text-secondary-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5l7 7-7 7" />
-            </svg>
-          </div>
-
-          <!-- Device Badge -->
-          <span class="badge-primary">
-            Clique para ver detalhes
-          </span>
-        </button>
+    <ul class="cards">
+      @for (d of filtered(); track d.identifier) {
+        <li>
+          <button class="panel device" (click)="onDeviceClick(d.identifier)">
+            <span class="line"
+              ><span class="tile" [attr.data-category]="d.category"><i></i></span>
+              <span class="badge" [class.down]="d.available === false">{{
+                d.available === false ? 'Unavailable' : d.available ? 'Available' : 'Unknown'
+              }}</span></span
+            >
+            <strong>{{ d.description }}</strong>
+            <span class="maker">{{ d.manufacturer }} · {{ d.category }}</span>
+            <span class="place"><i class="pin"></i>{{ d.location }}</span>
+            <span class="line foot"
+              ><code>{{ d.identifier }}</code
+              ><i class="arrow"></i
+            ></span>
+          </button>
+        </li>
+      } @empty {
+        <li role="status">No devices match these filters.</li>
       }
-    </div>
+    </ul>
   }
-</div>
+</main>

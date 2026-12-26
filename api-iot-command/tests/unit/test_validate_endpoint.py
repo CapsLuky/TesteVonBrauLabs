@@ -141,7 +141,7 @@ class TestValidateEndpoint:
         assert "error" in data
         assert data["error"] == "Connection refused"
     
-    @patch('app.main.get_device_service')
+    @patch('app.main.DeviceService')
     async def test_validate_endpoint_timeout(self, mock_get_service):
         """Test validation handles timeout gracefully."""
         # Mock the validate_connection to timeout

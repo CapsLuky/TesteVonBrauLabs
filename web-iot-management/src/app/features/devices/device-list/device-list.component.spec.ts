@@ -1,3 +1,5 @@
+import * as fc from 'fast-check';
+import { deviceListArbitrary, propertyTestConfig } from '../../../shared/utils/test-arbitraries';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { Router } from '@angular/router';
@@ -10,21 +12,21 @@ import { DeviceList } from '../../../shared/models/device.model';
 describe('DeviceListComponent', () => {
   let component: DeviceListComponent;
   let fixture: ComponentFixture<DeviceListComponent>;
-  let mockDeviceService: jasmine.SpyObj<DeviceService>;
-  let mockRouter: jasmine.SpyObj<Router>;
+  let mockDeviceService: Pick<import('vitest').Mocked<DeviceService>, 'getDevices'>;
+  let mockRouter: Pick<import('vitest').Mocked<Router>, 'navigate'>;
 
   beforeEach(async () => {
     // Create mock services
-    mockDeviceService = jasmine.createSpyObj('DeviceService', ['getDevices']);
-    mockRouter = jasmine.createSpyObj('Router', ['navigate']);
+    mockDeviceService = { getDevices: vi.fn() };
+    mockRouter = { navigate: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [DeviceListComponent],
       providers: [
         provideZonelessChangeDetection(),
         { provide: DeviceService, useValue: mockDeviceService },
-        { provide: Router, useValue: mockRouter }
-      ]
+        { provide: Router, useValue: mockRouter },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DeviceListComponent);
@@ -35,15 +37,27 @@ describe('DeviceListComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('preserves every identifier when optional summaries are absent', () => {
+    fc.assert(
+      fc.property(deviceListArbitrary, (value) => {
+        mockDeviceService.getDevices.mockReturnValue(of({ isSuccess: true, value, errors: [] }));
+        component.loadDevices();
+        expect(component.filtered().map((d) => d.identifier)).toEqual(value.identifiers);
+        expect(component.hasDevices()).toBe(value.identifiers.length > 0);
+      }),
+      propertyTestConfig,
+    );
+  });
+
   describe('Initialization', () => {
     it('should load devices on init', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: ['device-001', 'device-002'] },
-        errors: []
+        value: { identifiers: ['device-001', 'device-002'] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       fixture.detectChanges(); // Triggers ngOnInit
 
@@ -56,11 +70,11 @@ describe('DeviceListComponent', () => {
     it('should set loading state to true initially', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: [] },
-        errors: []
+        value: { identifiers: [] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       // Before ngOnInit
       expect(component.isLoading()).toBe(false);
@@ -78,11 +92,11 @@ describe('DeviceListComponent', () => {
     it('should handle successful API response', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: ['device-001', 'device-002', 'device-003'] },
-        errors: []
+        value: { identifiers: ['device-001', 'device-002', 'device-003'] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       component.loadDevices();
 
@@ -96,10 +110,10 @@ describe('DeviceListComponent', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: false,
         value: null,
-        errors: [{ code: 'DEVICE_ERROR', message: 'Erro ao buscar dispositivos' }]
+        errors: [{ code: 'DEVICE_ERROR', message: 'Erro ao buscar dispositivos' }],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       component.loadDevices();
 
@@ -110,26 +124,24 @@ describe('DeviceListComponent', () => {
     });
 
     it('should handle HTTP error', () => {
-      mockDeviceService.getDevices.and.returnValue(
-        throwError(() => new Error('Network error'))
-      );
+      mockDeviceService.getDevices.mockReturnValue(throwError(() => new Error('Network error')));
 
       component.loadDevices();
 
       expect(component.devices()).toEqual([]);
       expect(component.isLoading()).toBe(false);
-      expect(component.errorMessage()).toBe('Erro ao carregar dispositivos. Por favor, tente novamente.');
+      expect(component.errorMessage()).toBe('Could not load devices. Please try again.');
       expect(component.hasDevices()).toBe(false);
     });
 
     it('should handle empty device list', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: [] },
-        errors: []
+        value: { identifiers: [] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       component.loadDevices();
 
@@ -173,11 +185,11 @@ describe('DeviceListComponent', () => {
     it('should reload devices when retry is called', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: ['device-001'] },
-        errors: []
+        value: { identifiers: ['device-001'] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       component.onRetry();
 
@@ -187,9 +199,7 @@ describe('DeviceListComponent', () => {
 
     it('should clear previous error message on retry', () => {
       // First call fails
-      mockDeviceService.getDevices.and.returnValue(
-        throwError(() => new Error('Network error'))
-      );
+      mockDeviceService.getDevices.mockReturnValue(throwError(() => new Error('Network error')));
 
       component.loadDevices();
       expect(component.errorMessage()).toBeTruthy();
@@ -197,11 +207,11 @@ describe('DeviceListComponent', () => {
       // Second call succeeds
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: ['device-001'] },
-        errors: []
+        value: { identifiers: ['device-001'] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       component.onRetry();
 
@@ -214,11 +224,11 @@ describe('DeviceListComponent', () => {
     it('should update signals correctly during loading lifecycle', () => {
       const mockResponse: ApiResponse<DeviceList> = {
         isSuccess: true,
-        value: { devices: ['device-001'] },
-        errors: []
+        value: { identifiers: ['device-001'] },
+        errors: [],
       };
 
-      mockDeviceService.getDevices.and.returnValue(of(mockResponse));
+      mockDeviceService.getDevices.mockReturnValue(of(mockResponse));
 
       // Initial state
       expect(component.isLoading()).toBe(false);

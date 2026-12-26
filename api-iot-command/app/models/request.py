@@ -17,11 +17,12 @@ class CommandRequest(BaseModel):
         device_id: Unique device identifier (alphanumeric, hyphens, underscores)
         command: Command name (alphanumeric and underscores, converted to uppercase)
         parameters: Dictionary of command parameters (optional)
-        host: Device IP address (optional if device_id is registered)
+        host: Legacy field, ignored by the server
         port: Device TCP port (optional if device_id is registered)
     
     Validates: Requirements 4.1, 1.5
     """
+    model_config = {"extra": "forbid"}
     device_id: str = Field(
         ..., 
         min_length=1, 
@@ -43,13 +44,13 @@ class CommandRequest(BaseModel):
     )
     host: Optional[str] = Field(
         None, 
-        description="Device IP address (optional if device_id is registered)"
+        description="Legacy field, ignored by the server"
     )
     port: Optional[int] = Field(
         None, 
         ge=1, 
         le=65535, 
-        description="Device TCP port"
+        description="Legacy field, ignored by the server"
     )
     
     @field_validator("device_id")
@@ -106,11 +107,12 @@ class ValidationRequest(BaseModel):
     
     Attributes:
         device_id: Unique device identifier
-        host: Device IP address (optional if device_id is registered)
+        host: Legacy field, ignored by the server
         port: Device TCP port (optional if device_id is registered)
     
     Validates: Requirements 4.1, 1.5
     """
+    model_config = {"extra": "forbid"}
     device_id: str = Field(
         ..., 
         min_length=1, 
@@ -119,13 +121,13 @@ class ValidationRequest(BaseModel):
     )
     host: Optional[str] = Field(
         None, 
-        description="Device IP address (optional if device_id is registered)"
+        description="Legacy field, ignored by the server"
     )
     port: Optional[int] = Field(
         None, 
         ge=1, 
         le=65535, 
-        description="Device TCP port"
+        description="Legacy field, ignored by the server"
     )
     
     @field_validator("device_id")

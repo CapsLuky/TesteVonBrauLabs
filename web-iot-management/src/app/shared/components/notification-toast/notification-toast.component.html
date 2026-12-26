@@ -2,7 +2,9 @@
 <div class="fixed top-4 right-4 z-50 flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0">
   @for (notification of notifications(); track notification.id) {
     <div
-      class="fade-in rounded-lg shadow-card border-l-4 p-4 {{ getBackgroundClass(notification.type) }}"
+      class="fade-in rounded-lg shadow-card border-l-4 p-4 {{
+        getBackgroundClass(notification.type)
+      }}"
       role="alert"
       [attr.aria-live]="notification.type === 'error' ? 'assertive' : 'polite'"
     >
@@ -10,7 +12,9 @@
         <!-- Icon -->
         <div class="flex-shrink-0">
           <span
-            class="inline-flex items-center justify-center h-6 w-6 rounded-full font-bold {{ getTextClass(notification.type) }}"
+            class="inline-flex items-center justify-center h-6 w-6 rounded-full font-bold {{
+              getTextClass(notification.type)
+            }}"
             aria-hidden="true"
           >
             {{ getIcon(notification.type) }}
@@ -27,14 +31,16 @@
         <!-- Close Button -->
         <button
           type="button"
-          class="touch-target ml-4 inline-flex rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors {{ getTextClass(notification.type) }} hover:opacity-75"
+          class="touch-target ml-4 inline-flex rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors {{
+            getTextClass(notification.type)
+          }} hover:opacity-75"
           [class.focus:ring-success-500]="notification.type === 'success'"
           [class.focus:ring-error-500]="notification.type === 'error'"
           [class.focus:ring-primary-500]="notification.type === 'info'"
           (click)="onClose(notification.id)"
-          [attr.aria-label]="'Fechar notificação: ' + notification.message"
+          [attr.aria-label]="'Dismiss notification: ' + notification.message"
         >
-          <span class="sr-only">Fechar</span>
+          <span class="sr-only">Dismiss</span>
           <svg
             class="h-5 w-5"
             xmlns="http://www.w3.org/2000/svg"

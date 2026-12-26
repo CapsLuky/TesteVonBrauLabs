@@ -8,18 +8,18 @@ import { AuthService } from '../../../core/services/auth.service';
 describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
-  let authService: jasmine.SpyObj<AuthService>;
-  let router: jasmine.SpyObj<Router>;
+  let authService: import('vitest').Mocked<AuthService>;
+  let router: import('vitest').Mocked<Router>;
   let activatedRoute: any;
 
   beforeEach(async () => {
-    const authServiceSpy = jasmine.createSpyObj('AuthService', ['login']);
-    const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    const authServiceSpy = { login: vi.fn() };
+    const routerSpy = { navigate: vi.fn() };
 
     activatedRoute = {
       snapshot: {
-        queryParams: {}
-      }
+        queryParams: {},
+      },
     };
 
     await TestBed.configureTestingModule({
@@ -28,12 +28,12 @@ describe('LoginComponent', () => {
         provideZonelessChangeDetection(),
         { provide: AuthService, useValue: authServiceSpy },
         { provide: Router, useValue: routerSpy },
-        { provide: ActivatedRoute, useValue: activatedRoute }
-      ]
+        { provide: ActivatedRoute, useValue: activatedRoute },
+      ],
     }).compileComponents();
 
-    authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-    router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    authService = TestBed.inject(AuthService) as import('vitest').Mocked<AuthService>;
+    router = TestBed.inject(Router) as import('vitest').Mocked<Router>;
 
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
@@ -46,32 +46,32 @@ describe('LoginComponent', () => {
 
   describe('Form Validation', () => {
     it('should have invalid form when empty', () => {
-      expect(component.loginForm.valid).toBeFalse();
-      expect(component.isFormValid()).toBeFalse();
+      expect(component.loginForm.valid).toBe(false);
+      expect(component.isFormValid()).toBe(false);
     });
 
     it('should have invalid form when username is empty', () => {
       component.loginForm.controls.username.setValue('');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
-      expect(component.loginForm.valid).toBeFalse();
-      expect(component.isFormValid()).toBeFalse();
+      expect(component.loginForm.valid).toBe(false);
+      expect(component.isFormValid()).toBe(false);
     });
 
     it('should have invalid form when password is empty', () => {
       component.loginForm.controls.username.setValue('admin');
       component.loginForm.controls.password.setValue('');
 
-      expect(component.loginForm.valid).toBeFalse();
-      expect(component.isFormValid()).toBeFalse();
+      expect(component.loginForm.valid).toBe(false);
+      expect(component.isFormValid()).toBe(false);
     });
 
     it('should have valid form when both fields are filled', () => {
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
-      expect(component.loginForm.valid).toBeTrue();
-      expect(component.isFormValid()).toBeTrue();
+      expect(component.loginForm.valid).toBe(true);
+      expect(component.isFormValid()).toBe(true);
     });
   });
 
@@ -86,21 +86,21 @@ describe('LoginComponent', () => {
     });
 
     it('should call authService.login with correct credentials on valid submission', () => {
-      authService.login.and.returnValue(of(true));
+      authService.login.mockReturnValue(of(true));
 
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
       component.onSubmit();
 
-      expect(authService.login).toHaveBeenCalledWith('admin', 'admin123');
+      expect(authService.login).toHaveBeenCalledWith('admin', 'sample-pass');
     });
 
     it('should navigate to /devices on successful login', () => {
-      authService.login.and.returnValue(of(true));
+      authService.login.mockReturnValue(of(true));
 
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
       component.onSubmit();
 
@@ -108,11 +108,11 @@ describe('LoginComponent', () => {
     });
 
     it('should navigate to returnUrl when provided in query params', () => {
-      authService.login.and.returnValue(of(true));
+      authService.login.mockReturnValue(of(true));
       activatedRoute.snapshot.queryParams = { returnUrl: '/devices/123' };
 
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
       component.onSubmit();
 
@@ -120,27 +120,27 @@ describe('LoginComponent', () => {
     });
 
     it('should set error message on failed login', () => {
-      authService.login.and.returnValue(of(false));
+      authService.login.mockReturnValue(of(false));
 
       component.loginForm.controls.username.setValue('wrong');
       component.loginForm.controls.password.setValue('wrong');
 
       component.onSubmit();
 
-      expect(component.errorMessage()).toBe('Credenciais inválidas. Por favor, tente novamente.');
-      expect(component.isLoading()).toBeFalse();
+      expect(component.errorMessage()).toBe('Incorrect username or password. Try again.');
+      expect(component.isLoading()).toBe(false);
     });
 
-    it('should update username and password signals on submission', () => {
-      authService.login.and.returnValue(of(true));
+    it('should keep the username and clear the password after submission', () => {
+      authService.login.mockReturnValue(of(true));
 
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
 
       component.onSubmit();
 
-      expect(component.username()).toBe('admin');
-      expect(component.password()).toBe('admin123');
+      expect(component.loginForm.controls.username.value).toBe('admin');
+      expect(component.loginForm.controls.password.value).toBe('');
     });
   });
 
@@ -177,17 +177,17 @@ describe('LoginComponent', () => {
 
       const compiled = fixture.nativeElement as HTMLElement;
       const submitButton = compiled.querySelector('button[type="submit"]') as HTMLButtonElement;
-      expect(submitButton.disabled).toBeTrue();
+      expect(submitButton.disabled).toBe(true);
     });
 
     it('should enable submit button when form is valid', () => {
       component.loginForm.controls.username.setValue('admin');
-      component.loginForm.controls.password.setValue('admin123');
+      component.loginForm.controls.password.setValue('sample-pass');
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
       const submitButton = compiled.querySelector('button[type="submit"]') as HTMLButtonElement;
-      expect(submitButton.disabled).toBeFalse();
+      expect(submitButton.disabled).toBe(false);
     });
 
     it('should display error message when errorMessage signal is set', () => {

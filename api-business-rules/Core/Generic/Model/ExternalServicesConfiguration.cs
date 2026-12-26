@@ -5,6 +5,7 @@ namespace Core.Generic.Model;
 /// </summary>
 public record ExternalServicesConfiguration
 {
+    public CIoTDApiConfiguration CIoTDApi { get; init; } = new();
     /// <summary>
     /// Configuração do Python Agent para comunicação com dispositivos IoT.
     /// O Python Agent fornece mock dos dados CIoTD e executa comandos via Telnet/TCP.
@@ -45,4 +46,11 @@ public record HttpClientConfiguration
     /// Valor padrão: 2 segundos.
     /// </summary>
     public int RetryDelaySeconds { get; init; } = 2;
+}
+
+// Configuration retained for the standalone CIoTD adapter.
+public record CIoTDApiConfiguration
+{
+    public string BaseUrl { get; init; } = string.Empty;
+    public int Timeout { get; init; } = 30;
 }

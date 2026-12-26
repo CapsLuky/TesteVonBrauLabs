@@ -147,7 +147,7 @@ public class PythonAgentClientTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.AgentError);
-        result.Errors.First().Message.Should().Contain("Erro ao executar comando");
+        result.Errors.First().Message.Should().Contain("Command failed");
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class PythonAgentClientTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.NetworkError);
-        result.Errors.First().Message.Should().Contain("Erro de comunicação com o Python Agent");
+        result.Errors.First().Message.Should().Contain("Device agent unreachable");
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class PythonAgentClientTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.Timeout);
-        result.Errors.First().Message.Should().Contain("Timeout na comunicação com o Python Agent");
+        result.Errors.First().Message.Should().Contain("Device agent timed out");
     }
 
     [Fact]
@@ -349,7 +349,7 @@ public class PythonAgentClientTest
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().HaveCount(1);
         result.Errors.First().Code.Should().Be(ErrorCodes.AgentError);
-        result.Errors.First().Message.Should().Contain("Resposta inválida do Python Agent");
+        result.Errors.First().Message.Should().Contain("Invalid device agent response");
     }
 
     #endregion

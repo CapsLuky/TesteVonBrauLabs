@@ -54,7 +54,7 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(externalServices.PythonAgent.Timeout);
             client.DefaultRequestHeaders.Add("Accept", "application/json");
         })
-        .AddPolicyHandler(GetRetryPolicy(httpClientConfig));
+        .AddPolicyHandler(request => request.Method == HttpMethod.Get ? GetRetryPolicy(httpClientConfig) : Policy.NoOpAsync<HttpResponseMessage>());
 
         return services;
     }

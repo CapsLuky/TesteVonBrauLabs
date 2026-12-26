@@ -100,62 +100,19 @@ class TestRealDeviceService:
         service.tcp_client.send_command.assert_not_called()
     
     @pytest.mark.asyncio
-    async def test_execute_command_with_host_port_fallback(self, service):
-        """Test command execution with host/port fallback when device not registered."""
-        # Don't register device - use fallback host/port
-        
-        # Mock TCPClient.send_command
-        service.tcp_client.send_command = AsyncMock(
-            return_value='{"temperature": 25.5}'
-        )
-        
-        # Execute command with explicit host/port
-        result = await service.execute_command(
-            "unregistered-device",
-            "READ_SENSOR",
-            ["temperature"],
-            host="192.168.1.200",
-            port=8080
-        )
-        
-        # Verify result
-        assert result["temperature"] == 25.5
-        
-        # Verify TCPClient was called with provided host/port
-        service.tcp_client.send_command.assert_called_once_with(
-            "192.168.1.200",
-            8080,
-            "READ_SENSOR",
-            "temperature"
-        )
-    
+    async def test_unregistered_destination_is_rejected(self, service):
+        service.tcp_client.send_command = AsyncMock()
+        with pytest.raises(ValueError):
+            await service.execute_command("unknown","GET_STATUS",[],host="192.0.2.1",port=8080)
+        service.tcp_client.send_command.assert_not_called()
+
     @pytest.mark.asyncio
-    async def test_execute_command_host_port_overrides_registry(self, service):
-        """Test that explicit host/port overrides registry."""
-        # Register device with one host/port
-        service.register_device("device-001", "192.168.1.100", 23)
-        
-        # Mock TCPClient.send_command
-        service.tcp_client.send_command = AsyncMock(
-            return_value='{"status": "ok"}'
-        )
-        
-        # Execute command with different host/port
-        result = await service.execute_command(
-            "device-001",
-            "GET_STATUS",
-            [],
-            host="192.168.1.200",
-            port=8080
-        )
-        
-        # Verify TCPClient was called with provided host/port, not registry
-        service.tcp_client.send_command.assert_called_once_with(
-            "192.168.1.200",
-            8080,
-            "GET_STATUS"
-        )
-    
+    async def test_registry_cannot_be_overridden(self, service):
+        service.register_device("device-001", "192.0.2.2", 23)
+        service.tcp_client.send_command = AsyncMock(return_value='{"status":"ok"}')
+        await service.execute_command("device-001","GET_STATUS",[],host="192.0.2.1",port=8080)
+        service.tcp_client.send_command.assert_called_once_with("192.0.2.2",23,"GET_STATUS")
+
     @pytest.mark.asyncio
     async def test_execute_command_connection_error(self, service):
         """Test command execution when TCP connection fails."""

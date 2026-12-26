@@ -26,27 +26,29 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const notificationService = inject(NotificationService);
 
   // Clone request and add Authorization header if token exists
+  if (!req.url.startsWith('/api/') || req.url === '/api/auth/login') return next(req);
+  req = req.clone({ setHeaders: { Accept: 'application/json' } });
   const authHeader = authService.getAuthHeader();
 
   const modifiedReq = authHeader
     ? req.clone({
         setHeaders: {
-          'Authorization': authHeader
-        }
+          Authorization: authHeader,
+        },
       })
     : req;
 
   // Pass the modified request to the next handler and handle errors
   return next(modifiedReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      let errorMessage = 'Ocorreu um erro. Tente novamente.';
+      let errorMessage = 'Request failed. Try again.';
       let apiResponse: ApiResponse<unknown> | null = null;
 
       // Handle different types of HTTP errors
       if (error.error instanceof ErrorEvent) {
         // Client-side or network error
         logError('AuthInterceptor - Network Error', error.error);
-        errorMessage = 'Erro de conexão. Verifique sua internet.';
+        errorMessage = 'Connection failed. Check the local services.';
       } else {
         // Server-side error
         logError(`AuthInterceptor - HTTP ${error.status}`, error);
@@ -62,7 +64,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         switch (error.status) {
           case 401:
             // Unauthorized - redirect to login
-            errorMessage = 'Sessão expirada. Faça login novamente.';
+            errorMessage = 'Session expired. Sign in again.';
             notificationService.error(errorMessage);
             authService.logout();
             router.navigate(['/login']);
@@ -71,20 +73,20 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           case 404:
             // Not Found
             if (!apiResponse?.errors?.length) {
-              errorMessage = 'Recurso não encontrado.';
+              errorMessage = 'Resource not found.';
             }
             break;
 
           case 500:
             // Internal Server Error
             if (!apiResponse?.errors?.length) {
-              errorMessage = 'Erro no servidor. Tente novamente mais tarde.';
+              errorMessage = 'Server error. Try again later.';
             }
             break;
 
           case 0:
             // Network error (status 0 typically means network failure)
-            errorMessage = 'Erro de conexão. Verifique sua internet.';
+            errorMessage = 'Connection failed. Check the local services.';
             break;
 
           default:
@@ -98,6 +100,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Re-throw the error so it can be handled by the calling code if needed
       return throwError(() => error);
-    })
+    }),
   );
 };

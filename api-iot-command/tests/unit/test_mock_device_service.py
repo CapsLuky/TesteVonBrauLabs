@@ -280,11 +280,15 @@ class TestMockDeviceService:
     # Test failure simulation
     
     @pytest.mark.asyncio
-    async def test_random_failure_simulation(self, mock_service_with_failures):
+    async def test_random_failure_simulation(self, mock_service_with_failures, monkeypatch):
         """
         Test that 5% random failures occur.
         Validates: Requirements 3.1, 3.2
         """
+        from random import Random
+        from unittest.mock import AsyncMock
+        monkeypatch.setattr("app.services.device_service.random.random", Random(42).random)
+        monkeypatch.setattr("app.services.device_service.asyncio.sleep", AsyncMock())
         # Run many iterations to test failure rate
         failures = 0
         successes = 0
