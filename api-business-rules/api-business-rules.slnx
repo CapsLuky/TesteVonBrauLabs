@@ -10,4 +10,5 @@
   <Folder Name="/test/">
     <Project Path="Unit.Test/Unit.Test.csproj" />
   </Folder>
+  <Project Path="Integration.Test/Integration.Test.csproj" />
 </Solution>

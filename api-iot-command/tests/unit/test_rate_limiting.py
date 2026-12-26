@@ -18,7 +18,7 @@ class TestRateLimiting:
     @pytest.fixture
     def client(self):
         """Create a test client for the FastAPI app."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_rate_limit_applied_to_execute_endpoint(self, client):
         """
@@ -33,9 +33,9 @@ class TestRateLimiting:
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "TEST",
-                    "parameters": []
+                    "device_id": "sensor-temp-01",
+                    "command": "GET_STATUS",
+                    "parameters": {}
                 }
             )
             # Should not be rate limited yet
@@ -45,9 +45,9 @@ class TestRateLimiting:
         response = client.post(
             "/device/execute",
             json={
-                "device_id": "device-001",
-                "command": "TEST",
-                "parameters": []
+                "device_id": "sensor-temp-01",
+                "command": "GET_STATUS",
+                "parameters": {}
             }
         )
         
@@ -70,7 +70,7 @@ class TestRateLimiting:
             response = client.post(
                 "/device/validate",
                 json={
-                    "device_id": "device-001",
+                    "device_id": "sensor-temp-01",
                     "host": "192.168.1.100",
                     "port": 23
                 }
@@ -82,7 +82,7 @@ class TestRateLimiting:
         response = client.post(
             "/device/validate",
             json={
-                "device_id": "device-001",
+                "device_id": "sensor-temp-01",
                 "host": "192.168.1.100",
                 "port": 23
             }
@@ -121,9 +121,9 @@ class TestRateLimiting:
             client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "TEST",
-                    "parameters": []
+                    "device_id": "sensor-temp-01",
+                    "command": "GET_STATUS",
+                    "parameters": {}
                 }
             )
         
@@ -131,9 +131,9 @@ class TestRateLimiting:
         response = client.post(
             "/device/execute",
             json={
-                "device_id": "device-001",
-                "command": "TEST",
-                "parameters": []
+                "device_id": "sensor-temp-01",
+                "command": "GET_STATUS",
+                "parameters": {}
             }
         )
         
@@ -165,9 +165,9 @@ class TestRateLimiting:
         response = client.post(
             "/device/execute",
             json={
-                "device_id": "device-001",
-                "command": "TEST",
-                "parameters": []
+                "device_id": "sensor-temp-01",
+                "command": "GET_STATUS",
+                "parameters": {}
             }
         )
         

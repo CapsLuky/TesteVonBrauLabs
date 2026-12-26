@@ -9,7 +9,7 @@ describe('ErrorMessageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ErrorMessageComponent],
-      providers: [provideZonelessChangeDetection()]
+      providers: [provideZonelessChangeDetection()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ErrorMessageComponent);
@@ -21,7 +21,7 @@ describe('ErrorMessageComponent', () => {
   });
 
   it('should display error message', () => {
-    const errorMessage = 'Erro ao carregar dispositivos';
+    const errorMessage = 'Could not load devices';
     fixture.componentRef.setInput('message', errorMessage);
     fixture.detectChanges();
 
@@ -52,7 +52,7 @@ describe('ErrorMessageComponent', () => {
 
     expect(button).toBeTruthy();
     expect(button?.classList.contains('btn-primary')).toBe(true);
-    expect(button?.textContent?.trim()).toBe('Tentar Novamente');
+    expect(button?.textContent?.trim()).toBe('Retry');
   });
 
   it('should emit retry event when button is clicked', () => {
@@ -91,7 +91,7 @@ describe('ErrorMessageComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const heading = compiled.querySelector('h3');
 
-    expect(heading?.textContent?.trim()).toBe('Erro ao carregar');
+    expect(heading?.textContent?.trim()).toBe('Loading failed');
   });
 
   it('should meet minimum touch target size for button', () => {

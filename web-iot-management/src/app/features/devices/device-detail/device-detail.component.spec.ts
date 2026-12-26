@@ -1,3 +1,4 @@
+import { NEVER } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,8 +12,8 @@ import { CommandDescription } from '../../../shared/models/command.model';
 describe('DeviceDetailComponent', () => {
   let component: DeviceDetailComponent;
   let fixture: ComponentFixture<DeviceDetailComponent>;
-  let mockDeviceService: jasmine.SpyObj<DeviceService>;
-  let mockRouter: jasmine.SpyObj<Router>;
+  let mockDeviceService: Pick<import('vitest').Mocked<DeviceService>, 'getDeviceById'>;
+  let mockRouter: Pick<import('vitest').Mocked<Router>, 'navigate'>;
   let mockActivatedRoute: any;
 
   const mockDevice: Device = {
@@ -26,9 +27,7 @@ describe('DeviceDetailComponent', () => {
         description: 'Test Command Description',
         command: {
           commandString: 'test',
-          parameters: [
-            { name: 'param1', description: 'Parameter 1' },
-          ],
+          parameters: [{ name: 'param1', description: 'Parameter 1' }],
         },
       },
     ],
@@ -41,12 +40,12 @@ describe('DeviceDetailComponent', () => {
   };
 
   beforeEach(async () => {
-    mockDeviceService = jasmine.createSpyObj('DeviceService', ['getDeviceById']);
-    mockRouter = jasmine.createSpyObj('Router', ['navigate']);
+    mockDeviceService = { getDeviceById: vi.fn() };
+    mockRouter = { navigate: vi.fn() };
     mockActivatedRoute = {
       snapshot: {
         paramMap: {
-          get: jasmine.createSpy('get').and.returnValue('device-001'),
+          get: vi.fn().mockReturnValue('device-001'),
         },
       },
     };
@@ -71,7 +70,7 @@ describe('DeviceDetailComponent', () => {
 
   describe('ngOnInit', () => {
     it('should extract deviceId from route params and load device', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
 
       fixture.detectChanges(); // triggers ngOnInit
 
@@ -80,23 +79,23 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should set error message if deviceId is not found in route', () => {
-      mockActivatedRoute.snapshot.paramMap.get.and.returnValue(null);
+      mockActivatedRoute.snapshot.paramMap.get.mockReturnValue(null);
 
       fixture.detectChanges();
 
-      expect(component.errorMessage()).toBe('ID do dispositivo não encontrado');
+      expect(component.errorMessage()).toBe('Missing device ID');
     });
   });
 
   describe('loadDevice', () => {
     beforeEach(() => {
       // Set up default mock before initializing component
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges(); // Initialize component
     });
 
     it('should set loading state while fetching device', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
 
       component.loadDevice();
 
@@ -105,7 +104,7 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should set device on successful response', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
 
       component.loadDevice();
 
@@ -120,7 +119,7 @@ describe('DeviceDetailComponent', () => {
         value: null,
         errors: [{ code: 'NOT_FOUND', message: 'Dispositivo não encontrado' }],
       };
-      mockDeviceService.getDeviceById.and.returnValue(of(errorResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(errorResponse));
 
       component.loadDevice();
 
@@ -130,23 +129,19 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should set error message on HTTP error', () => {
-      mockDeviceService.getDeviceById.and.returnValue(
-        throwError(() => new Error('Network error'))
-      );
+      mockDeviceService.getDeviceById.mockReturnValue(throwError(() => new Error('Network error')));
 
       component.loadDevice();
 
       expect(component.device()).toBeNull();
       expect(component.isLoading()).toBe(false);
-      expect(component.errorMessage()).toBe(
-        'Erro ao carregar dispositivo. Por favor, tente novamente.'
-      );
+      expect(component.errorMessage()).toBe('Could not load device. Please try again.');
     });
 
     it('should reset selectedCommand when loading device', () => {
       const command: CommandDescription = mockDevice.commands[0];
       component.selectedCommand.set(command);
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
 
       component.loadDevice();
 
@@ -156,7 +151,7 @@ describe('DeviceDetailComponent', () => {
 
   describe('hasCommands computed signal', () => {
     beforeEach(() => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
     });
 
@@ -218,7 +213,7 @@ describe('DeviceDetailComponent', () => {
 
   describe('template rendering', () => {
     it('should display loading spinner when loading', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(NEVER);
       component.isLoading.set(true);
       fixture.detectChanges();
 
@@ -227,7 +222,7 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should display error message when there is an error', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
       component.errorMessage.set('Test error message');
       fixture.detectChanges();
@@ -237,7 +232,7 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should display device information when loaded', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
@@ -256,17 +251,15 @@ describe('DeviceDetailComponent', () => {
         value: deviceWithoutCommands,
         errors: [],
       };
-      mockDeviceService.getDeviceById.and.returnValue(of(response));
+      mockDeviceService.getDeviceById.mockReturnValue(of(response));
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
-      expect(compiled.textContent).toContain(
-        'Este dispositivo não possui comandos disponíveis'
-      );
+      expect(compiled.textContent).toContain('No commands available for this device');
     });
 
     it('should display command list when device has commands', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
@@ -275,7 +268,7 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should display CommandFormComponent when command is selected', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
 
       component.onCommandSelect(mockDevice.commands[0]);
@@ -286,7 +279,7 @@ describe('DeviceDetailComponent', () => {
     });
 
     it('should not display CommandFormComponent when no command is selected', () => {
-      mockDeviceService.getDeviceById.and.returnValue(of(mockApiResponse));
+      mockDeviceService.getDeviceById.mockReturnValue(of(mockApiResponse));
       fixture.detectChanges();
 
       const commandForm = fixture.nativeElement.querySelector('app-command-form');

@@ -115,7 +115,7 @@ class TestNoRetryLogic:
             await service.execute_command(
                 device_id="test-device",
                 command="READ_TEMP",
-                parameters=["celsius"],
+                parameters={"unit":"celsius"},
                 host="192.168.1.100",
                 port=9999
             )
@@ -141,6 +141,7 @@ class TestNoRetryLogic:
             call_count += 1
             raise ConnectionError("Connection failed")
         
+        service.register_device("test-device", "192.0.2.1", 9999)
         service.tcp_client.test_connection = mock_test_connection
         
         # Act

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Net.Http.Json;
 using Core.Common;
 using Core.DeviceIot.Abstractions;
@@ -51,7 +53,7 @@ public class PythonAgentClient : IPythonAgentClient
 
                 return Result<DeviceList>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, $"Erro ao buscar dispositivos: {response.ReasonPhrase}")
+                    new ErrorDetail(ErrorCodes.AgentError, $"Could not load devices: {response.ReasonPhrase}")
                 });
             }
 
@@ -62,7 +64,7 @@ public class PythonAgentClient : IPythonAgentClient
                 _logger.LogError("Python Agent retornou resposta nula para lista de dispositivos");
                 return Result<DeviceList>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, "Resposta inválida do Python Agent")
+                    new ErrorDetail(ErrorCodes.AgentError, "Invalid device agent response")
                 });
             }
 
@@ -74,7 +76,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro de rede ao comunicar com Python Agent");
             return Result<DeviceList>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.NetworkError, "Erro de comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.NetworkError, "Device agent unreachable")
             });
         }
         catch (TaskCanceledException ex)
@@ -82,7 +84,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogWarning(ex, "Timeout ao comunicar com Python Agent");
             return Result<DeviceList>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.Timeout, "Timeout na comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.Timeout, "Device agent timed out")
             });
         }
         catch (Exception ex)
@@ -90,7 +92,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro inesperado ao buscar dispositivos via Python Agent");
             return Result<DeviceList>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.UnexpectedError, $"Erro inesperado: {ex.Message}")
+                new ErrorDetail(ErrorCodes.UnexpectedError, "Unexpected agent error")
             });
         }
     }
@@ -101,14 +103,14 @@ public class PythonAgentClient : IPythonAgentClient
         {
             _logger.LogInformation("Buscando dispositivo {DeviceId} do Python Agent", id);
 
-            var response = await _httpClient.GetAsync($"/devices/{id}", cancellationToken);
+            var response = await _httpClient.GetAsync($"/devices/{Uri.EscapeDataString(id)}", cancellationToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 _logger.LogWarning("Dispositivo {DeviceId} não encontrado", id);
                 return Result<Device>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.DeviceNotFound, $"Dispositivo {id} não encontrado")
+                    new ErrorDetail(ErrorCodes.DeviceNotFound, $"Device {id} not found")
                 });
             }
 
@@ -119,7 +121,7 @@ public class PythonAgentClient : IPythonAgentClient
 
                 return Result<Device>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, $"Erro ao buscar dispositivo: {response.ReasonPhrase}")
+                    new ErrorDetail(ErrorCodes.AgentError, $"Could not load device: {response.ReasonPhrase}")
                 });
             }
 
@@ -130,7 +132,7 @@ public class PythonAgentClient : IPythonAgentClient
                 _logger.LogError("Python Agent retornou resposta nula para dispositivo {DeviceId}", id);
                 return Result<Device>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, "Resposta inválida do Python Agent")
+                    new ErrorDetail(ErrorCodes.AgentError, "Invalid device agent response")
                 });
             }
 
@@ -142,7 +144,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro de rede ao comunicar com Python Agent");
             return Result<Device>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.NetworkError, "Erro de comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.NetworkError, "Device agent unreachable")
             });
         }
         catch (TaskCanceledException ex)
@@ -150,7 +152,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogWarning(ex, "Timeout ao comunicar com Python Agent");
             return Result<Device>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.Timeout, "Timeout na comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.Timeout, "Device agent timed out")
             });
         }
         catch (Exception ex)
@@ -158,7 +160,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro inesperado ao buscar dispositivo via Python Agent");
             return Result<Device>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.UnexpectedError, $"Erro inesperado: {ex.Message}")
+                new ErrorDetail(ErrorCodes.UnexpectedError, "Unexpected agent error")
             });
         }
     }
@@ -189,18 +191,24 @@ public class PythonAgentClient : IPythonAgentClient
 
                 return Result<CommandExecutionResult>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, $"Erro ao executar comando: {response.ReasonPhrase}")
+                    new ErrorDetail((int)response.StatusCode switch {
+                        422 => ErrorCodes.InvalidParameter,
+                        503 => ErrorCodes.NetworkError,
+                        504 => ErrorCodes.Timeout,
+                        _ => ErrorCodes.AgentError
+                    }, $"Command failed: {response.ReasonPhrase}")
                 });
             }
 
-            var result = await response.Content.ReadFromJsonAsync<CommandExecutionResult>(cancellationToken);
+            var payload = await response.Content.ReadFromJsonAsync<AgentResponse>(cancellationToken);
+            var result = payload?.Translate();
 
             if (result == null)
             {
                 _logger.LogError("Python Agent retornou resposta nula");
                 return Result<CommandExecutionResult>.Fail(new[]
                 {
-                    new ErrorDetail(ErrorCodes.AgentError, "Resposta inválida do Python Agent")
+                    new ErrorDetail(ErrorCodes.AgentError, "Invalid device agent response")
                 });
             }
 
@@ -220,7 +228,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro de rede ao comunicar com Python Agent");
             return Result<CommandExecutionResult>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.NetworkError, "Erro de comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.NetworkError, "Device agent unreachable")
             });
         }
         catch (TaskCanceledException ex)
@@ -228,7 +236,7 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogWarning(ex, "Timeout ao comunicar com Python Agent");
             return Result<CommandExecutionResult>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.Timeout, "Timeout na comunicação com o Python Agent")
+                new ErrorDetail(ErrorCodes.Timeout, "Device agent timed out")
             });
         }
         catch (Exception ex)
@@ -236,8 +244,22 @@ public class PythonAgentClient : IPythonAgentClient
             _logger.LogError(ex, "Erro inesperado ao executar comando via Python Agent");
             return Result<CommandExecutionResult>.Fail(new[]
             {
-                new ErrorDetail(ErrorCodes.UnexpectedError, $"Erro inesperado: {ex.Message}")
+                new ErrorDetail(ErrorCodes.UnexpectedError, "Unexpected agent error")
             });
         }
     }
+}
+
+internal record AgentResponse(bool Success, JsonElement? Data, string? Response, JsonElement? Error,
+    [property: JsonPropertyName("execution_time_ms")] int? ExecutionTimeMs)
+{
+    public CommandExecutionResult Translate() => new()
+    {
+        Success = Success,
+        Response = Response ?? Data?.ToString() ?? string.Empty,
+        Data = Data,
+        Error = Error is { ValueKind: JsonValueKind.Object } e && e.TryGetProperty("message", out var message)
+            ? message.GetString() : Error?.ToString(),
+        ExecutionTimeMs = ExecutionTimeMs
+    };
 }

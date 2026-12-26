@@ -23,7 +23,7 @@ class TestExecuteEndpointErrorHandling:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_connection_error_returns_503(self, client):
         """
@@ -33,16 +33,16 @@ class TestExecuteEndpointErrorHandling:
         """
         # Mock get_device_service to return a service that raises ConnectionError
         mock_service = AsyncMock()
-        mock_service.execute_command.side_effect = ConnectionError("Failed to connect to device device-001")
+        mock_service.execute_command.side_effect = ConnectionError("Failed to connect to device sensor-temp-01")
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             # Send request
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -67,14 +67,14 @@ class TestExecuteEndpointErrorHandling:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = asyncio.TimeoutError()
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             # Send request
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -102,8 +102,8 @@ class TestExecuteEndpointErrorHandling:
             "/device/execute",
             json={
                 "device_id": "device@001",  # Invalid character
-                "command": "READ_SENSOR",
-                "parameters": ["temperature"]
+                "command": "READ_TEMP",
+                "parameters": {"unit":"celsius"}
             }
         )
         
@@ -126,8 +126,8 @@ class TestExecuteEndpointErrorHandling:
         response = client.post(
             "/device/execute",
             json={
-                "command": "READ_SENSOR",
-                "parameters": ["temperature"]
+                "command": "READ_TEMP",
+                "parameters": {"unit":"celsius"}
             }
         )
         
@@ -146,8 +146,8 @@ class TestExecuteEndpointErrorHandling:
         response = client.post(
             "/device/execute",
             json={
-                "device_id": "device-001",
-                "command": "READ_SENSOR",
+                "device_id": "sensor-temp-01",
+                "command": "READ_TEMP",
                 "parameters": "temperature"  # Should be a list
             }
         )
@@ -167,14 +167,14 @@ class TestExecuteEndpointErrorHandling:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = RuntimeError("Unexpected error occurred")
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             # Send request
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -199,13 +199,13 @@ class TestExecuteEndpointErrorHandling:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = ConnectionError("Connection failed")
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "TEST",
-                    "parameters": []
+                    "device_id": "sensor-temp-01",
+                    "command": "GET_STATUS",
+                    "parameters": {}
                 }
             )
             
@@ -235,13 +235,13 @@ class TestExecuteEndpointErrorHandling:
             mock_service = AsyncMock()
             mock_service.execute_command.side_effect = ConnectionError(error_msg)
             
-            with patch('app.main.get_device_service', return_value=mock_service):
+            with patch('app.main.DeviceService', return_value=mock_service):
                 response = client.post(
                     "/device/execute",
                     json={
-                        "device_id": "device-001",
-                        "command": "TEST",
-                        "parameters": []
+                        "device_id": "sensor-temp-01",
+                        "command": "GET_STATUS",
+                        "parameters": {}
                     }
                 )
                 
@@ -280,7 +280,7 @@ class TestExecuteEndpointErrorLogging:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_connection_error_is_logged(self, client, caplog):
         """
@@ -291,13 +291,13 @@ class TestExecuteEndpointErrorLogging:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = ConnectionError("Connection failed")
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -313,13 +313,13 @@ class TestExecuteEndpointErrorLogging:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = asyncio.TimeoutError()
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -335,13 +335,13 @@ class TestExecuteEndpointErrorLogging:
         mock_service = AsyncMock()
         mock_service.execute_command.side_effect = RuntimeError("Unexpected error")
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -355,7 +355,7 @@ class TestExecuteEndpointSuccessScenarios:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_successful_execution_returns_200(self, client):
         """
@@ -370,13 +370,13 @@ class TestExecuteEndpointSuccessScenarios:
             "execution_time_ms": 150
         }
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -400,13 +400,13 @@ class TestExecuteEndpointSuccessScenarios:
             "execution_time_ms": 100
         }
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "STATUS",
-                    "parameters": []
+                    "device_id": "sensor-temp-01",
+                    "command": "GET_STATUS",
+                    "parameters": {}
                 }
             )
             
@@ -414,9 +414,9 @@ class TestExecuteEndpointSuccessScenarios:
             data = response.json()
             assert data["success"] is True
     
-    def test_successful_execution_with_host_port_fallback(self, client):
+    def test_client_host_and_port_are_ignored(self, client):
         """
-        Test that execution works with explicit host/port (fallback mechanism).
+        Verify client destinations are ignored.
         
         Validates: Requirements 10.1, 10.2 (device registry fallback)
         """
@@ -426,13 +426,13 @@ class TestExecuteEndpointSuccessScenarios:
             "execution_time_ms": 120
         }
         
-        with patch('app.main.get_device_service', return_value=mock_service):
+        with patch('app.main.DeviceService', return_value=mock_service):
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "unregistered-device",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"],
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"},
                     "host": "192.168.1.200",
                     "port": 8080
                 }
@@ -444,8 +444,8 @@ class TestExecuteEndpointSuccessScenarios:
             assert data["success"] is True
             assert data["data"]["temperature"] == 22.5
             
-            # Verify that host/port were passed to the service
+            # Verify that host/port were stripped before calling the service
             mock_service.execute_command.assert_called_once()
             call_kwargs = mock_service.execute_command.call_args.kwargs
-            assert call_kwargs["host"] == "192.168.1.200"
-            assert call_kwargs["port"] == 8080
+            assert call_kwargs["host"] is None
+            assert call_kwargs["port"] is None

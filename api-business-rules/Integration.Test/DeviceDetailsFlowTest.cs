@@ -16,16 +16,15 @@ namespace Integration.Test;
 /// 
 /// Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6
 /// </summary>
-public class DeviceDetailsFlowTest : IClassFixture<WebApplicationFactory<Program>>
+public class DeviceDetailsFlowTest : IClassFixture<DemoFactory>
 {
     private readonly HttpClient _client;
     private readonly JsonSerializerOptions _jsonOptions;
-    private const string BasicAuthToken = "YWRtaW46YWRtaW4xMjM="; // admin:admin123
 
-    public DeviceDetailsFlowTest(WebApplicationFactory<Program> factory)
+    public DeviceDetailsFlowTest(DemoFactory factory)
     {
         _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        DemoFactory.Login(_client).GetAwaiter().GetResult();
         
         // Configure JSON options to match API's camelCase naming
         _jsonOptions = new JsonSerializerOptions
@@ -133,7 +132,8 @@ public class DeviceDetailsFlowTest : IClassFixture<WebApplicationFactory<Program
     public async Task GetDeviceById_WithoutAuth_ShouldReturn401()
     {
         // Arrange
-        var clientWithoutAuth = new HttpClient { BaseAddress = _client.BaseAddress };
+        using var factory = new DemoFactory();
+        using var clientWithoutAuth = factory.CreateClient();
         const string deviceId = "sensor-temp-01";
 
         // Act

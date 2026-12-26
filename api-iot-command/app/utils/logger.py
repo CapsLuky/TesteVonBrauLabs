@@ -8,7 +8,7 @@ observability and log aggregation in production environments.
 import logging
 import json
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Dict, Optional
 
 
@@ -38,7 +38,7 @@ class JSONFormatter(logging.Formatter):
             JSON string representation of the log record
         """
         log_data: Dict[str, Any] = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "level": record.levelname,
             "message": record.getMessage(),
             "module": record.module,

@@ -8,6 +8,10 @@ public record Device
     /// <summary>
     /// Identificador único do dispositivo.
     /// </summary>
+    public bool? Available { get; init; }
+    public bool? Simulated { get; init; }
+    public string? Location { get; init; }
+    public string? Category { get; init; }
     public string Identifier { get; init; } = string.Empty;
     
     /// <summary>

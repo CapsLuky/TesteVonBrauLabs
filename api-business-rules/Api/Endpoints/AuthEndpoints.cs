@@ -16,15 +16,14 @@ public static class AuthEndpoints
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth")
-            .WithTags("Authentication")
-            .WithOpenApi();
+            .WithTags("Authentication");
 
         group.MapPost("/login", Login)
             .WithName("Login")
-            .WithSummary("Autentica um usuário e retorna um token JWT")
+            .WithSummary("Sign in and issue a JWT")
             .Produces<LoginResponse>(200)
             .Produces<ErrorResponse>(400)
-            .Produces<ErrorResponse>(401)
+            .Produces(401)
             .AllowAnonymous(); // Login endpoint deve ser acessível sem autenticação
 
         return app;
@@ -54,14 +53,14 @@ public static class AuthEndpoints
             // Validar credenciais
             if (!authService.ValidateCredentials(request.Username, request.Password))
             {
-                logger.LogWarning("Tentativa de login falhou para o usuário {Username}", request.Username);
+                logger.LogWarning("Tentativa de login falhou para o usuário");
                 return Results.Unauthorized();
             }
 
             // Gerar token JWT
             var token = authService.GenerateToken(request.Username);
 
-            logger.LogInformation("Login bem-sucedido para o usuário {Username}", request.Username);
+            logger.LogInformation("Login bem-sucedido para o usuário");
 
             return Results.Ok(new LoginResponse(token));
         }
@@ -69,8 +68,8 @@ public static class AuthEndpoints
         {
             logger.LogError(ex, "Erro ao processar login");
             return Results.Problem(
-                title: "Erro interno do servidor",
-                detail: "Erro ao processar login",
+                title: "Internal server error",
+                detail: "Sign-in failed",
                 statusCode: 500);
         }
     }

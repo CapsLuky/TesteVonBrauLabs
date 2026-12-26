@@ -2,7 +2,8 @@
  * Command description with metadata
  */
 export interface CommandDescription {
-  name: string;
+  name?: string;
+  operation?: string;
   description: string;
   command: Command;
 }
@@ -19,6 +20,11 @@ export interface Command {
  * Parameter definition for a command
  */
 export interface Parameter {
+  type?: string;
+  options?: string[];
+  minimum?: number;
+  maximum?: number;
+  required?: boolean;
   name: string;
   description: string;
 }

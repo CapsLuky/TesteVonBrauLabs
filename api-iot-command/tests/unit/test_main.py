@@ -20,12 +20,10 @@ class TestFastAPIApplication:
         assert app.version == "1.0.0"
         assert "IoT Device Communication Proxy" in app.description
     
-    def test_cors_middleware_configured(self):
-        """Test that CORS middleware is configured."""
-        # Check that middleware is configured (FastAPI wraps it)
-        # We verify by checking that user_middleware is not empty
-        assert len(app.user_middleware) > 0
-    
+    def test_cross_origin_access_denied(self):
+        response = TestClient(app).get("/devices", headers={"Origin":"https://example.com"})
+        assert "access-control-allow-origin" not in response.headers
+
     def test_uptime_calculation(self):
         """Test that uptime is calculated correctly."""
         # Get initial uptime

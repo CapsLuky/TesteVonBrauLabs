@@ -9,35 +9,35 @@ import type { ErrorDetail } from '../models/api-response.model';
  */
 export const ERROR_MESSAGES: Record<string, string> = {
   // Device errors
-  DEVICE_NOT_FOUND: 'Dispositivo não encontrado',
-  DEVICE_ALREADY_EXISTS: 'Já existe um dispositivo com este identificador',
-  DEVICE_UNAVAILABLE: 'Dispositivo temporariamente indisponível',
+  DEVICE_NOT_FOUND: 'Device not found',
+  DEVICE_ALREADY_EXISTS: 'Device already exists',
+  DEVICE_UNAVAILABLE: 'Device unavailable',
 
   // Command errors
-  COMMAND_NOT_FOUND: 'Comando não encontrado no dispositivo',
-  COMMAND_EXECUTION_FAILED: 'Falha ao executar o comando',
-  COMMAND_TIMEOUT: 'O comando demorou muito para executar',
-  MISSING_PARAMETERS: 'Parâmetros obrigatórios não fornecidos',
-  INVALID_PARAMETERS: 'Parâmetros inválidos fornecidos',
+  COMMAND_NOT_FOUND: 'Unknown command',
+  COMMAND_EXECUTION_FAILED: 'Command failed',
+  COMMAND_TIMEOUT: 'Command timed out',
+  MISSING_PARAMETERS: 'Missing parameters',
+  INVALID_PARAMETERS: 'Invalid parameters',
 
   // Authentication errors
-  UNAUTHORIZED: 'Credenciais inválidas',
-  SESSION_EXPIRED: 'Sua sessão expirou. Faça login novamente',
-  ACCESS_DENIED: 'Você não tem permissão para acessar este recurso',
+  UNAUTHORIZED: 'Invalid credentials',
+  SESSION_EXPIRED: 'Session expired',
+  ACCESS_DENIED: 'Access denied',
 
   // Network errors
-  NETWORK_ERROR: 'Erro de conexão. Verifique sua internet',
-  TIMEOUT: 'A requisição demorou muito. Tente novamente',
-  SERVER_ERROR: 'Erro no servidor. Tente novamente mais tarde',
+  NETWORK_ERROR: 'Connection failed',
+  TIMEOUT: 'Request timed out',
+  SERVER_ERROR: 'Server error',
 
   // Validation errors
-  VALIDATION_ERROR: 'Erro de validação nos dados fornecidos',
-  INVALID_FORMAT: 'Formato de dados inválido',
+  VALIDATION_ERROR: 'Invalid input',
+  INVALID_FORMAT: 'Invalid format',
 
   // Generic errors
-  UNKNOWN: 'Erro desconhecido. Tente novamente',
-  NOT_FOUND: 'Recurso não encontrado',
-  BAD_REQUEST: 'Requisição inválida',
+  UNKNOWN: 'Unknown error',
+  NOT_FOUND: 'Resource not found',
+  BAD_REQUEST: 'Invalid request',
 };
 
 /**
@@ -133,11 +133,7 @@ export interface ErrorLog {
 /**
  * Create error log object
  */
-export function createErrorLog(
-  context: string,
-  error: unknown,
-  errorCode?: string
-): ErrorLog {
+export function createErrorLog(context: string, error: unknown, errorCode?: string): ErrorLog {
   return {
     context,
     timestamp: Date.now(),

@@ -12,6 +12,8 @@ export interface CommandExecutionRequest {
  */
 export interface CommandExecutionResult {
   success: boolean;
+  executionTimeMs?: number;
+  data?: { value: number | string; unit: string; simulated: boolean; timestamp: string };
   response: string;
   error: string | null;
 }

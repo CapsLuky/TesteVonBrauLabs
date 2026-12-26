@@ -16,13 +16,12 @@ namespace Integration.Test;
 /// 
 /// Validates: Requirements 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7
 /// </summary>
-public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Program>>
+public class NetworkErrorHandlingTest : IClassFixture<DemoFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly DemoFactory _factory;
     private readonly JsonSerializerOptions _jsonOptions;
-    private const string BasicAuthToken = "YWRtaW46YWRtaW4xMjM="; // admin:admin123
 
-    public NetworkErrorHandlingTest(WebApplicationFactory<Program> factory)
+    public NetworkErrorHandlingTest(DemoFactory factory)
     {
         _factory = factory;
         
@@ -67,7 +66,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         // Act
         var response = await client.GetAsync("/api/device");
@@ -83,7 +82,6 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<DeviceList>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotNull(result.Errors);
         Assert.NotEmpty(result.Errors);
@@ -123,7 +121,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         const string deviceId = "sensor-temp-01";
         var request = new
@@ -180,7 +178,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         // Act
         var response = await client.GetAsync("/api/device");
@@ -189,7 +187,6 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<DeviceList>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotNull(result.Errors);
         Assert.NotEmpty(result.Errors);
@@ -240,7 +237,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         const string deviceId = "sensor-temp-01";
         var request = new
@@ -257,7 +254,6 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotNull(result.Errors);
         Assert.NotEmpty(result.Errors);
@@ -307,7 +303,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         // Act
         var response = await client.GetAsync("/api/device");
@@ -350,7 +346,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         // Act
         var response = await client.GetAsync("/api/device");
@@ -359,7 +355,6 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<DeviceList>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         
         // Verify Result<T> pattern for failure
         Assert.False(result.IsSuccess);
@@ -402,7 +397,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
             });
         }).CreateClient();
         
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        await DemoFactory.Login(client);
 
         // Act
         var response = await client.GetAsync("/api/device");
@@ -411,7 +406,6 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<DeviceList>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotNull(result.Errors);
         Assert.NotEmpty(result.Errors);
@@ -425,7 +419,7 @@ public class NetworkErrorHandlingTest : IClassFixture<WebApplicationFactory<Prog
         // Should mention communication or network issue
         Assert.True(
             error.Message.Contains("comunicação", StringComparison.OrdinalIgnoreCase) ||
-            error.Message.Contains("Python Agent", StringComparison.OrdinalIgnoreCase) ||
+            error.Message.Contains("Device agent", StringComparison.OrdinalIgnoreCase) ||
             error.Message.Contains("timeout", StringComparison.OrdinalIgnoreCase) ||
             error.Message.Contains("rede", StringComparison.OrdinalIgnoreCase),
             $"Error message should be descriptive: {error.Message}"

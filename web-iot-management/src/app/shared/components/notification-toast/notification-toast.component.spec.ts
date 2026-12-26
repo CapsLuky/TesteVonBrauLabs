@@ -8,23 +8,28 @@ import { Notification } from '../../models/notification.model';
 describe('NotificationToastComponent', () => {
   let component: NotificationToastComponent;
   let fixture: ComponentFixture<NotificationToastComponent>;
-  let notificationService: jasmine.SpyObj<NotificationService>;
+  let notificationService: import('vitest').Mocked<NotificationService>;
 
   beforeEach(async () => {
     // Create spy object for NotificationService
-    const notificationServiceSpy = jasmine.createSpyObj('NotificationService', ['remove'], {
-      notifications: signal<Notification[]>([])
-    });
+    const notificationServiceSpy = {
+      remove: vi.fn(),
+      ...{
+        notifications: signal<Notification[]>([]),
+      },
+    };
 
     await TestBed.configureTestingModule({
       imports: [NotificationToastComponent],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: NotificationService, useValue: notificationServiceSpy }
-      ]
+        { provide: NotificationService, useValue: notificationServiceSpy },
+      ],
     }).compileComponents();
 
-    notificationService = TestBed.inject(NotificationService) as jasmine.SpyObj<NotificationService>;
+    notificationService = TestBed.inject(
+      NotificationService,
+    ) as import('vitest').Mocked<NotificationService>;
     fixture = TestBed.createComponent(NotificationToastComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -45,7 +50,7 @@ describe('NotificationToastComponent', () => {
       const mockNotifications: Notification[] = [
         { id: '1', type: 'success', message: 'Success message', timestamp: Date.now() },
         { id: '2', type: 'error', message: 'Error message', timestamp: Date.now() },
-        { id: '3', type: 'info', message: 'Info message', timestamp: Date.now() }
+        { id: '3', type: 'info', message: 'Info message', timestamp: Date.now() },
       ];
 
       // Update the signal
@@ -59,7 +64,7 @@ describe('NotificationToastComponent', () => {
 
     it('should display correct message text for each notification', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Operation successful', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Operation successful', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -74,7 +79,7 @@ describe('NotificationToastComponent', () => {
   describe('Notification Types', () => {
     it('should apply success styles for success notifications', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Success', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Success', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -88,7 +93,7 @@ describe('NotificationToastComponent', () => {
 
     it('should apply error styles for error notifications', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'error', message: 'Error', timestamp: Date.now() }
+        { id: '1', type: 'error', message: 'Error', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -102,7 +107,7 @@ describe('NotificationToastComponent', () => {
 
     it('should apply info styles for info notifications', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'info', message: 'Info', timestamp: Date.now() }
+        { id: '1', type: 'info', message: 'Info', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -118,7 +123,7 @@ describe('NotificationToastComponent', () => {
   describe('Close Functionality', () => {
     it('should call notificationService.remove when close button is clicked', () => {
       const mockNotifications: Notification[] = [
-        { id: 'test-id', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: 'test-id', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -133,7 +138,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have touch-target class on close button for accessibility', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -148,7 +153,7 @@ describe('NotificationToastComponent', () => {
   describe('Accessibility', () => {
     it('should have role="alert" on notification elements', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -161,7 +166,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have aria-live="assertive" for error notifications', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'error', message: 'Error', timestamp: Date.now() }
+        { id: '1', type: 'error', message: 'Error', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -174,7 +179,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have aria-live="polite" for success notifications', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Success', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Success', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -187,7 +192,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have aria-label on close button', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test message', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test message', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -195,14 +200,14 @@ describe('NotificationToastComponent', () => {
 
       const compiled = fixture.nativeElement as HTMLElement;
       const closeButton = compiled.querySelector('button');
-      expect(closeButton?.getAttribute('aria-label')).toBe('Fechar notificação: Test message');
+      expect(closeButton?.getAttribute('aria-label')).toBe('Dismiss notification: Test message');
     });
   });
 
   describe('Styling and Animations', () => {
     it('should have fade-in animation class', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -215,7 +220,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have rounded-lg class for rounded corners', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -228,7 +233,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have shadow-card class for shadow', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);
@@ -241,7 +246,7 @@ describe('NotificationToastComponent', () => {
 
     it('should have border-l-4 class for left border', () => {
       const mockNotifications: Notification[] = [
-        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() }
+        { id: '1', type: 'success', message: 'Test', timestamp: Date.now() },
       ];
 
       (notificationService.notifications as any).set(mockNotifications);

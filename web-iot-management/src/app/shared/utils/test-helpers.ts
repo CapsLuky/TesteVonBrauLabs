@@ -45,25 +45,13 @@ export function waitForAsync(ms: number = 0): Promise<void> {
 }
 
 /**
- * Helper to create a spy object with typed methods
- * Note: This function should only be used in test files where jasmine is available
- */
-export function createSpyObj<T>(baseName: string, methodNames: (keyof T)[]): any {
-  // This will be properly typed as jasmine.SpyObj<T> in test context
-  if (typeof (globalThis as any).jasmine !== 'undefined') {
-    return (globalThis as any).jasmine.createSpyObj(baseName, methodNames as string[]);
-  }
-  throw new Error('createSpyObj can only be used in test environment');
-}
-
-/**
  * Helper to format property test names
  * Format: "Feature: <feature-name>, Property <number>: <property-name>"
  */
 export function formatPropertyTestName(
   featureName: string,
   propertyNumber: number,
-  propertyName: string
+  propertyName: string,
 ): string {
   return `Feature: ${featureName}, Property ${propertyNumber}: ${propertyName}`;
 }

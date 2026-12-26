@@ -4,6 +4,10 @@ import { CommandDescription } from './command.model';
  * Device model representing an IoT device
  */
 export interface Device {
+  available?: boolean;
+  simulated?: boolean;
+  location?: string;
+  category?: string;
   identifier: string;
   description: string;
   manufacturer: string;
@@ -16,4 +20,5 @@ export interface Device {
  */
 export interface DeviceList {
   identifiers: string[];
+  summaries?: Device[];
 }

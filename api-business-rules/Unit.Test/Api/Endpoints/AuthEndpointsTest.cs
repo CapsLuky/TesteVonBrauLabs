@@ -38,10 +38,10 @@ public class AuthEndpointsTest
     public void Login_WithValidCredentials_ShouldReturn200WithToken()
     {
         // Arrange
-        var request = new LoginRequest("admin", "admin123");
+        var request = new LoginRequest("admin", "fixture-pass");
         var expectedToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test.token";
 
-        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "admin123"))
+        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "fixture-pass"))
             .Returns(true);
         _mockAuthService.Setup(x => x.GenerateToken("admin"))
             .Returns(expectedToken);
@@ -87,7 +87,7 @@ public class AuthEndpointsTest
     public void Login_WithEmptyUsername_ShouldReturn400()
     {
         // Arrange
-        var request = new LoginRequest("", "admin123");
+        var request = new LoginRequest("", "fixture-pass");
 
         // Act
         var result = InvokeLoginEndpoint(request);
@@ -129,7 +129,7 @@ public class AuthEndpointsTest
     public void Login_WithNullUsername_ShouldReturn400()
     {
         // Arrange
-        var request = new LoginRequest(null!, "admin123");
+        var request = new LoginRequest(null!, "fixture-pass");
 
         // Act
         var result = InvokeLoginEndpoint(request);
@@ -167,7 +167,7 @@ public class AuthEndpointsTest
     public void Login_WithWhitespaceUsername_ShouldReturn400()
     {
         // Arrange
-        var request = new LoginRequest("   ", "admin123");
+        var request = new LoginRequest("   ", "fixture-pass");
 
         // Act
         var result = InvokeLoginEndpoint(request);
@@ -205,10 +205,10 @@ public class AuthEndpointsTest
     public void Login_SuccessResponse_ShouldContainTokenField()
     {
         // Arrange
-        var request = new LoginRequest("admin", "admin123");
+        var request = new LoginRequest("admin", "fixture-pass");
         var expectedToken = "test.jwt.token";
 
-        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "admin123"))
+        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "fixture-pass"))
             .Returns(true);
         _mockAuthService.Setup(x => x.GenerateToken("admin"))
             .Returns(expectedToken);
@@ -232,7 +232,7 @@ public class AuthEndpointsTest
     public void Login_ErrorResponse_ShouldContainErrorMessage()
     {
         // Arrange
-        var request = new LoginRequest("", "admin123");
+        var request = new LoginRequest("", "fixture-pass");
 
         // Act
         var result = InvokeLoginEndpoint(request);
@@ -251,10 +251,10 @@ public class AuthEndpointsTest
     public void Login_ShouldValidateCredentialsBeforeGeneratingToken()
     {
         // Arrange
-        var request = new LoginRequest("admin", "admin123");
+        var request = new LoginRequest("admin", "fixture-pass");
         var callSequence = new List<string>();
 
-        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "admin123"))
+        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "fixture-pass"))
             .Returns(true)
             .Callback(() => callSequence.Add("ValidateCredentials"));
         
@@ -297,9 +297,9 @@ public class AuthEndpointsTest
     public void Login_WhenAuthServiceThrowsException_ShouldReturn500()
     {
         // Arrange
-        var request = new LoginRequest("admin", "admin123");
+        var request = new LoginRequest("admin", "fixture-pass");
 
-        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "admin123"))
+        _mockAuthService.Setup(x => x.ValidateCredentials("admin", "fixture-pass"))
             .Throws(new Exception("Database connection failed"));
 
         // Act

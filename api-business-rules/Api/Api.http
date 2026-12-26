@@ -1,6 +1,17 @@
-@Api_HostAddress = http://localhost:5045
-
-GET {{Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
+@base = http://127.0.0.1:5045
+GET {{base}}/health
 ###
+# @name login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{"username":"{{$processEnv DEMO_USER}}","password":"{{$processEnv DEMO_PASSWORD}}"}
+###
+GET {{base}}/api/device
+Authorization: Bearer {{login.response.body.$.token}}
+###
+POST {{base}}/api/device/sensor-temp-01/execute-command
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{"command":"READ_TEMP","parameters":{"unit":"celsius"}}

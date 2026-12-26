@@ -1,0 +1,10 @@
+-r requirements.in
+httpx2
+pytest==9.*
+pytest-asyncio
+pytest-cov
+hypothesis
+black
+flake8
+mypy
+bandit

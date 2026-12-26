@@ -1,0 +1,5 @@
+.env
+.ai-memory.toml
+.venv*/
+test-results/
+playwright-report/

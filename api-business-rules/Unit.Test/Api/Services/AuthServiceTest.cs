@@ -29,7 +29,7 @@ public class AuthServiceTest
 
         // Configurar valores padrão para JWT
         _mockConfiguration.Setup(x => x["Jwt:SecretKey"])
-            .Returns("your-secret-key-must-be-at-least-32-characters-long-for-hs256");
+            .Returns(System.Security.Cryptography.RandomNumberGenerator.GetHexString(64));
         _mockConfiguration.Setup(x => x["Jwt:Issuer"])
             .Returns("api-business-rules");
         _mockConfiguration.Setup(x => x["Jwt:Audience"])
@@ -41,7 +41,7 @@ public class AuthServiceTest
         _mockConfiguration.Setup(x => x["Authentication:Username"])
             .Returns("admin");
         _mockConfiguration.Setup(x => x["Authentication:Password"])
-            .Returns("admin123");
+            .Returns("fixture-pass");
     }
 
     /// <summary>
@@ -269,7 +269,7 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var result = authService.ValidateCredentials("admin", "admin123");
+        var result = authService.ValidateCredentials("admin", "fixture-pass");
 
         // Assert
         result.Should().BeTrue();
@@ -286,7 +286,7 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var result = authService.ValidateCredentials("wronguser", "admin123");
+        var result = authService.ValidateCredentials("wronguser", "fixture-pass");
 
         // Assert
         result.Should().BeFalse();
@@ -337,7 +337,7 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var result = authService.ValidateCredentials("", "admin123");
+        var result = authService.ValidateCredentials("", "fixture-pass");
 
         // Assert
         result.Should().BeFalse();
@@ -372,7 +372,7 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var result = authService.ValidateCredentials("admin", "admin123");
+        var result = authService.ValidateCredentials("admin", "fixture-pass");
 
         // Assert
         result.Should().BeFalse();
@@ -388,8 +388,8 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var resultUpperUsername = authService.ValidateCredentials("ADMIN", "admin123");
-        var resultUpperPassword = authService.ValidateCredentials("admin", "ADMIN123");
+        var resultUpperUsername = authService.ValidateCredentials("ADMIN", "fixture-pass");
+        var resultUpperPassword = authService.ValidateCredentials("admin", "FIXTURE-PASS");
 
         // Assert
         resultUpperUsername.Should().BeFalse("Username deve ser case-sensitive");
@@ -424,9 +424,9 @@ public class AuthServiceTest
         var authService = CreateAuthService();
 
         // Act
-        var resultLeadingSpace = authService.ValidateCredentials(" admin", "admin123");
-        var resultTrailingSpace = authService.ValidateCredentials("admin ", "admin123");
-        var resultPasswordSpace = authService.ValidateCredentials("admin", " admin123");
+        var resultLeadingSpace = authService.ValidateCredentials(" admin", "fixture-pass");
+        var resultTrailingSpace = authService.ValidateCredentials("admin ", "fixture-pass");
+        var resultPasswordSpace = authService.ValidateCredentials("admin", " fixture-pass");
 
         // Assert
         resultLeadingSpace.Should().BeFalse("Espaço no início do username não deve ser aceito");

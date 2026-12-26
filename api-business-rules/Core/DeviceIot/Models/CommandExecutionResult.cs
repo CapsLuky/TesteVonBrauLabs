@@ -11,6 +11,8 @@ public record CommandExecutionResult
     /// True: comando executado e resposta recebida com sucesso.
     /// False: falha na execução (timeout, erro de conexão, erro do dispositivo, etc.).
     /// </summary>
+    public System.Text.Json.JsonElement? Data { get; init; }
+    public int? ExecutionTimeMs { get; init; }
     public bool Success { get; init; }
 
     /// <summary>

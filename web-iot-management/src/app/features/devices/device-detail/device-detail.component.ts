@@ -34,12 +34,7 @@ import { HeaderComponent } from '../../../shared/components/header/header.compon
   templateUrl: './device-detail.component.html',
   styleUrl: './device-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    LoadingSpinnerComponent,
-    ErrorMessageComponent,
-    CommandFormComponent,
-    HeaderComponent,
-  ],
+  imports: [LoadingSpinnerComponent, ErrorMessageComponent, CommandFormComponent, HeaderComponent],
 })
 export class DeviceDetailComponent implements OnInit {
   private readonly deviceService = inject(DeviceService);
@@ -68,7 +63,7 @@ export class DeviceDetailComponent implements OnInit {
       this.deviceId.set(id);
       this.loadDevice();
     } else {
-      this.errorMessage.set('ID do dispositivo não encontrado');
+      this.errorMessage.set('Missing device ID');
     }
   }
 
@@ -88,20 +83,20 @@ export class DeviceDetailComponent implements OnInit {
 
         if (response.isSuccess && response.value) {
           this.device.set(response.value);
+          if (response.value.commands[0]?.operation && response.value.available)
+            this.selectedCommand.set(response.value.commands[0]);
         } else {
           // Handle API errors from errors array
           const errorMsg =
             response.errors.length > 0
               ? response.errors[0].message
-              : 'Erro ao carregar detalhes do dispositivo';
+              : 'Could not load device details';
           this.errorMessage.set(errorMsg);
         }
       },
       error: (error) => {
         this.isLoading.set(false);
-        this.errorMessage.set(
-          'Erro ao carregar dispositivo. Por favor, tente novamente.'
-        );
+        this.errorMessage.set('Could not load device. Please try again.');
         console.error('Error loading device:', error);
       },
     });

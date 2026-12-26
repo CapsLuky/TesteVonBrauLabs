@@ -103,7 +103,7 @@ public class AuthService : IAuthService
         // Serializar token para string
         var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
 
-        _logger.LogInformation("Token JWT gerado com sucesso para o usuário {Username}", username);
+        _logger.LogInformation("Token JWT gerado com sucesso para o usuário");
 
         return tokenString;
     }
@@ -132,11 +132,11 @@ public class AuthService : IAuthService
 
         if (isValid)
         {
-            _logger.LogInformation("Credenciais validadas com sucesso para o usuário {Username}", username);
+            _logger.LogInformation("Credenciais validadas com sucesso para o usuário");
         }
         else
         {
-            _logger.LogWarning("Tentativa de login falhou para o usuário {Username}", username);
+            _logger.LogWarning("Tentativa de login falhou para o usuário");
         }
 
         return isValid;

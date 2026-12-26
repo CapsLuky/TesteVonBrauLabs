@@ -1,139 +1,44 @@
-# IoT Management Platform - Docker Compose Configuration
-#
-# This docker-compose file orchestrates three services:
-# - python-api: FastAPI service for IoT device commands (api-iot-command)
-# - dotnet-api: .NET API service for business rules and authentication (api-business-rules)
-# - angular-app: Angular frontend application (web-iot-management)
-#
-# Prerequisites:
-# - Docker and Docker Compose installed
-# - Create .env file in api-iot-command from .env.example
-#
-# Usage:
-# - Start all services: docker-compose up -d
-# - View logs: docker-compose logs -f
-# - Stop services: docker-compose down
-# - Rebuild: docker-compose up -d --build
-# - Check health: docker-compose ps
-#
-# Service URLs:
-# - Angular App: http://localhost:4200
-# - .NET API: http://localhost:5045
-# - Python API: http://localhost:8000
-#
-# Validates: Requirements 2.1, 2.2, 2.3
-
 services:
-  # Python FastAPI service for IoT device commands
   python-api:
-    container_name: iot-python-api
-    build:
-      context: ./api-iot-command
-      dockerfile: Dockerfile
-    image: iot-python-api:latest
-    ports:
-      - "8000:8000"
-    env_file:
-      - ./api-iot-command/.env
+    build: ./api-iot-command
+    environment:
+      USE_MOCK: "true"
+    networks: [backend]
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 40s
-      retries: 3
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '1.0'
-          memory: 512M
-        reservations:
-          cpus: '0.5'
-          memory: 256M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - iot-network
-
-  # .NET API service for business rules and authentication
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   dotnet-api:
-    container_name: iot-dotnet-api
     build:
       context: ./api-business-rules
-      dockerfile: ./Api/Dockerfile
-    image: iot-dotnet-api:latest
-    ports:
-      - "5045:8080"
+      dockerfile: Api/Dockerfile
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - ExternalServices__PythonAgent__BaseUrl=http://python-api:8000
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 40s
-      retries: 3
+      ExternalServices__PythonAgent__BaseUrl: http://python-api:8000
+      Authentication__Username: ${DEMO_USER:?Run scripts/setup.sh}
+      Authentication__Password: ${DEMO_PASSWORD:?Run scripts/setup.sh}
+      Jwt__SecretKey: ${JWT_KEY:?Run scripts/setup.sh}
     depends_on:
-      - python-api
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '1.0'
-          memory: 512M
-        reservations:
-          cpus: '0.5'
-          memory: 256M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - iot-network
-
-  # Angular frontend application
+      python-api:
+        condition: service_healthy
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   angular-app:
-    container_name: iot-angular-app
-    build:
-      context: ./web-iot-management
-      dockerfile: Dockerfile
-    image: iot-angular-app:latest
-    ports:
-      - "4200:4200"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4200/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 40s
-      retries: 3
+    build: ./web-iot-management
+    networks: [default, backend]
+    ports: ["127.0.0.1:${PORTAL_PORT:-4200}:4200"]
     depends_on:
-      - dotnet-api
-      - python-api
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 256M
-        reservations:
-          cpus: '0.25'
-          memory: 128M
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - iot-network
-
-# Custom bridge network for service-to-service communication
-# Enables DNS-based service discovery (services can reference each other by name)
+      dotnet-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 networks:
-  iot-network:
-    driver: bridge
-    name: iot-network
+  backend:
+    internal: true

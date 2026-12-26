@@ -6,7 +6,7 @@
 using System.Text;
 using Api;
 using Api.Endpoints;
-using Api.Services;
+using Microsoft.OpenApi;
 //using Api.Middleware;
 using Core;
 using Infrastruture;
@@ -21,7 +21,7 @@ using Serilog.Templates.Themes;
 // Configurar o Serilog para logging estruturado
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
-    .CreateBootstrapLogger();
+    .CreateLogger();
 
 
 try
@@ -40,41 +40,31 @@ try
             "[{@t:HH:mm:ss} {@l:u3}{#if @tr is not null} ({substring(@tr,0,4)}:{substring(@sp,0,4)}){#end}] {@m}\n{@x}",
             theme: TemplateTheme.Code)));
     
-    // Configurar políticas CORS para permitir requisições cross-origin
-    builder.Services.AddCors(options =>
+    builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
     {
-        // Política permissiva para ambiente de desenvolvimento
-        // Permite requisições do Angular frontend (porta 4200) com credenciais e Authorization header
-        options.AddPolicy("DevelopmentCors", policy =>
+        document.Info.Title = "TerraScope IoT";
+        document.Components ??= new();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
-            policy.WithOrigins("http://localhost:4200")
-                .AllowAnyMethod()
-                .AllowAnyHeader()
-                .AllowCredentials();
-        });
-
-        // Política restritiva para ambiente de produção com domínios específicos
-        options.AddPolicy("ProductionCors", policy =>
+            Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
+        };
+        foreach (var (path, item) in document.Paths)
         {
-            policy.WithOrigins() //COLOCAR O DOMINIO AQUI
-                .AllowAnyMethod()
-                .AllowAnyHeader()
-                .AllowCredentials();
-        });
-    });
+            if (!path.StartsWith("/api/device") || item.Operations == null) continue;
+            foreach (var operation in item.Operations.Values)
+                operation.Security = [new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                }];
+        }
+        return Task.CompletedTask;
+    }));
 
-
-    // Configurar documentação OpenAPI
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddOpenApi();
-    
     // Registrar serviços das camadas da aplicação (API, Core, Infrastructure)
     builder.Services.AddApi(builder.Configuration);
     builder.Services.AddCore();
     builder.Services.AddInfrastructure(builder.Configuration);
-    
-    // Registrar AuthService como singleton
-    builder.Services.AddSingleton<IAuthService, AuthService>();
     
     // Configurar autenticação JWT Bearer como esquema padrão
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -85,6 +75,7 @@ try
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero,
                 ValidateIssuerSigningKey = true,
                 ValidIssuer = builder.Configuration["Jwt:Issuer"],
                 ValidAudience = builder.Configuration["Jwt:Audience"],
@@ -101,18 +92,6 @@ try
     // Habilitar logging estruturado de requisições HTTP via Serilog
     app.UseSerilogRequestLogging();
 
-    // Configurar pipeline de requisições HTTP baseado no ambiente
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseDeveloperExceptionPage();
-        app.UseCors("DevelopmentCors");
-    }
-    else
-    {
-        app.UseCors("ProductionCors");
-        app.UseHttpsRedirection();
-    }
-
     // Habilitar middleware de autenticação e autorização
     app.UseAuthentication();
     app.UseAuthorization();
@@ -121,7 +100,7 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi();
-        app.UseSwaggerUI(options => { options.SwaggerEndpoint("/openapi/v1.json", "My API V1"); });
+        app.UseSwaggerUI(options => { options.SwaggerEndpoint("/openapi/v1.json", "TerraScope IoT"); });
         app.MapScalarApiReference();
     }
     
@@ -144,6 +123,7 @@ try
 catch (Exception ex)
 {
     Log.Fatal(ex, "Erro fatal ao iniciar a aplicação");
+    throw;
 }
 finally
 {

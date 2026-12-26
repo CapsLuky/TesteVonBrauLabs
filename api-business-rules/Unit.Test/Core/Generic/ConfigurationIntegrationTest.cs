@@ -99,7 +99,7 @@ public class ConfigurationIntegrationTest
             ["Logging:LogLevel:System.Net.Http.HttpClient"] = "Warning",
             ["AllowedHosts"] = "*",
             ["Authentication:Username"] = "admin",
-            ["Authentication:Password"] = "admin123",
+            ["Authentication:Password"] = "fixture-pass",
             ["ExternalServices:CIoTDApi:BaseUrl"] = "https://api.ciotd.example.com",
             ["ExternalServices:CIoTDApi:Timeout"] = "30",
             ["ExternalServices:PythonAgent:BaseUrl"] = "http://localhost:8000",

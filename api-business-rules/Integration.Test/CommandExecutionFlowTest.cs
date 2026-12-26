@@ -15,16 +15,15 @@ namespace Integration.Test;
 /// 
 /// Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12
 /// </summary>
-public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Program>>
+public class CommandExecutionFlowTest : IClassFixture<DemoFactory>
 {
     private readonly HttpClient _client;
     private readonly JsonSerializerOptions _jsonOptions;
-    private const string BasicAuthToken = "YWRtaW46YWRtaW4xMjM="; // admin:admin123
 
-    public CommandExecutionFlowTest(WebApplicationFactory<Program> factory)
+    public CommandExecutionFlowTest(DemoFactory factory)
     {
         _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", BasicAuthToken);
+        DemoFactory.Login(_client).GetAwaiter().GetResult();
         
         // Configure JSON options to match API's camelCase naming
         _jsonOptions = new JsonSerializerOptions
@@ -66,7 +65,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess, $"Expected success but got errors: {string.Join(", ", result.Errors.Select(e => e.Message))}");
         Assert.NotNull(result.Value);
         
@@ -105,7 +103,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.True(result.Value.Success);
@@ -140,7 +137,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
         
@@ -179,7 +175,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
         
@@ -217,7 +212,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
         
@@ -236,7 +230,7 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
     {
         // Arrange
         // Create a new client without authentication header
-        var factory = new WebApplicationFactory<Program>();
+        var factory = new DemoFactory();
         var clientWithoutAuth = factory.CreateClient();
         
         const string deviceId = "sensor-temp-01";
@@ -289,7 +283,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         Assert.True(result.Value.Success);
@@ -327,7 +320,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
         
@@ -362,7 +354,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         
         // Verify Result<T> pattern for success
         Assert.True(result.IsSuccess);
@@ -397,7 +388,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         
         // Verify Result<T> pattern for failure
         Assert.False(result.IsSuccess);
@@ -468,7 +458,6 @@ public class CommandExecutionFlowTest : IClassFixture<WebApplicationFactory<Prog
         var json = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<Result<CommandExecutionResult>>(json, _jsonOptions);
         
-        Assert.NotNull(result);
         Assert.False(result.IsSuccess);
         Assert.NotEmpty(result.Errors);
     }

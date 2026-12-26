@@ -21,7 +21,8 @@ public readonly struct Result<T>
     /// </summary>
     public IReadOnlyList<ErrorDetail> Errors { get; }
 
-    private Result(T? value, bool isSuccess, IReadOnlyList<ErrorDetail> errors)
+    [System.Text.Json.Serialization.JsonConstructor]
+    public Result(T? value, bool isSuccess, IReadOnlyList<ErrorDetail> errors)
     {
         Value = value;
         IsSuccess = isSuccess;

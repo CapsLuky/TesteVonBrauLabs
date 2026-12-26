@@ -17,12 +17,12 @@ class TestCommandRequest:
         request = CommandRequest(
             device_id="device-001",
             command="READ_SENSOR",
-            parameters=["temperature", "humidity"]
+            parameters={'0': 'temperature', '1': 'humidity'}
         )
         
         assert request.device_id == "device-001"
         assert request.command == "READ_SENSOR"
-        assert request.parameters == ["temperature", "humidity"]
+        assert request.parameters == {'0': 'temperature', '1': 'humidity'}
     
     def test_command_request_without_parameters(self):
         """Test that command request without parameters defaults to empty list."""
@@ -33,7 +33,7 @@ class TestCommandRequest:
         
         assert request.device_id == "device-001"
         assert request.command == "STATUS"
-        assert request.parameters == []
+        assert request.parameters == {}
     
     def test_command_uppercase_conversion(self):
         """Test that command is automatically converted to uppercase."""

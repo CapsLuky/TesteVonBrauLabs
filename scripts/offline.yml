@@ -1,0 +1,4 @@
+# Linux-only verification. Docker omits host forwarding on internal bridges.
+networks:
+  default:
+    internal: true

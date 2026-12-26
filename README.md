@@ -1,250 +1,69 @@
-# Plataforma de Gerenciamento IoT
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-Sistema completo de gerenciamento de dispositivos IoT para agricultura de precisão, desenvolvido com mentalidade **AI-First** para o desafio técnico do Centro de Pesquisas Avançadas Wernher von Braun.
+# TerraScope IoT
 
-## 📁 Estrutura do Projeto
+**Precision agriculture · Device management**
 
-### Aplicações
+Explore a greenhouse, a soil probe, a weather station and an irrigation valve through an English-language web portal. A fifth sensor is deliberately unavailable so you can inspect the failure path. Every device and reading is simulated.
 
-- **`api-business-rules/`** - Backend de Negócios (.NET 10 / C#)
-  - Clean Architecture com 3 camadas (Api, Core, Infrastructure)
-  - Autenticação Basic Auth
-  - Orquestração de comandos e validações
-  - Integração com CIoTD API e Python Agent
-  - Ver [README.md](api-business-rules/README.md) para detalhes
+![TerraScope inventory showing four available devices and one unavailable sensor](docs/portfolio/01-dashboard.png)
 
-- **`api-iot-command/`** - Agente de Comunicação (Python / FastAPI)
-  - Proxy HTTP → TCP/Telnet para dispositivos IoT
-  - Protocolo de baixo nível com terminador `\r`
-  - Modo Mock para desenvolvimento
-  - Comunicação assíncrona (asyncio)
-  - Ver [README.md](api-iot-command/README.md) para detalhes
+## Run locally
 
-- **`web-iot-management/`** - Interface Web (Angular 20)
-  - Frontend moderno com Signals e RxJS
-  - Design responsivo com Tailwind CSS
-  - Execução dinâmica de comandos
-  - Notificações em tempo real
-  - Ver [README.md](web-iot-management/README.md) para detalhes
+Install Docker with Compose v2 or newer, a POSIX shell and OpenSSL. The first build downloads images and packages. From the repository root, run the setup script once. It creates a private, ignored `.env` and refuses to overwrite an existing file.
 
-### Planejamento e Documentação
-
-- **`Planejamento-prompt-guia/`** - **Instruções para IA** 🤖
-  - Contém todas as instruções utilizadas para construção das aplicações
-  - Organizado em passos sequenciais de execução
-  - Estrutura: Requirements → Design → Tasks
-  - **Passo 1**: API .NET (Backend de Negócios)
-  - **Passo 2**: API Python (Agente de Comunicação)
-  - **Passo 3**: Web Angular (Interface de Usuário)
-  - **Passo 4**: Testes e Integração (Verificação, JWT, Docker)
-
-- **`planejamento/`** - Documentação de Planejamento
-  - Arquitetura do sistema
-  - Especificações de endpoints
-  - Modelos de dados
-  - Desafio técnico original
-
-- **`.kiro/specs/`** - Especificações Técnicas
-  - `docker-orchestration/` - Orquestração com Docker Compose
-  - `integration-verification/` - Verificação de integração
-  - `jwt-authentication/` - Autenticação JWT
-
-## 🚀 Execução com Docker
-
-### Pré-requisitos
-
-- **Docker** 20.10+ ([Instalar](https://www.docker.com/get-started))
-- **Docker Compose** 2.0+ (incluído no Docker Desktop)
-
-### Início Rápido
-
-```bash
-# 1. Clonar o repositório
-git clone <repository-url>
-cd <repository-name>
-
-# 2. Configurar ambiente (Python API)
-cp api-iot-command/.env.example api-iot-command/.env
-
-# 3. Iniciar todos os serviços
-docker-compose up -d
-
-# 4. Verificar status
-docker-compose ps
-
-# 5. Acessar a aplicação
-# Abrir navegador em http://localhost:4200
+```sh
+./scripts/setup.sh
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps
 ```
 
-### URLs dos Serviços
+Open [the portal](http://127.0.0.1:4200) and use `DEMO_USER` and `DEMO_PASSWORD` from the root `.env`. Keep `JWT_KEY` private. If the port is occupied, set `PORTAL_PORT=14200` in that file before starting and open [port 14200](http://127.0.0.1:14200). The example file documents the variable names.
 
-| Serviço | URL | Descrição |
-|---------|-----|-----------|
-| **Angular App** | http://localhost:4200 | Interface web |
-| **.NET API** | http://localhost:5045 | API de negócios |
-| **Python API** | http://localhost:8000 | Agente de dispositivos |
-| **Python Docs** | http://localhost:8000/docs | Documentação Swagger |
+Select **Greenhouse A — Temperature Sensor**, choose **Celsius** and press **Run command**. The result shows 24.5 °C, a UTC timestamp, the supplied parameters and elapsed time. Expand **Technical response** to see the payload. Try a 121-minute irrigation timer to see range validation.
 
-### Comandos Úteis
+| Command settings | Reading |
+|---|---|
+| ![Temperature command](docs/portfolio/02-device-details.png) | ![Simulated reading](docs/portfolio/03-command-result.png) |
 
-```bash
-# Ver logs de todos os serviços
-docker-compose logs -f
+[View the mobile inventory](docs/portfolio/04-mobile.png)
 
-# Ver logs de um serviço específico
-docker-compose logs -f angular-app
+## Architecture
 
-# Parar todos os serviços
-docker-compose down
-
-# Reconstruir após mudanças no código
-docker-compose up -d --build
-
-# Reiniciar um serviço específico
-docker-compose restart dotnet-api
-
-# Limpar tudo (containers, volumes, imagens)
-docker-compose down -v
-docker system prune -a
+```mermaid
+flowchart LR
+  Browser -->|loopback| Portal[Angular 22 + Nginx]
+  Portal -->|/api · JWT Bearer| API[.NET 10 Minimal APIs]
+  API -->|internal HTTP| Agent[Python 3.14 + FastAPI]
+  Agent --> Simulator[In-memory simulator]
 ```
 
-## 🤖 Desenvolvimento AI-First
+Only Nginx publishes a port. The Angular dev server uses an equivalent proxy to port 5045. TypeScript 6, RxJS 7.8, Tailwind 4, bundled fonts and Lucide icons support the UI. The Core layer validates device commands, the HTTP adapter translates the agent response and Pydantic validates incoming types. See the [API design](docs/sdd/design.md) and [requirements](docs/sdd/requirements.md).
 
-Este projeto foi desenvolvido utilizando **mentalidade AI-First**, onde a IA foi orquestrada para construir as aplicações de forma estruturada e incremental.
+## Offline restart
 
-### Metodologia
+Keep the built images. The simulator resets on restart.
 
-A pasta **`Planejamento-prompt-guia/`** contém todas as instruções utilizadas para que a IA construísse as aplicações. As instruções seguem uma estrutura de 3 etapas para cada componente:
-
-1. **`1-requirements.md`** - Requisitos e histórias de usuário
-2. **`2-design.md`** - Arquitetura e decisões técnicas
-3. **`3-tasks.md`** - Lista de tarefas de implementação
-
-### Ordem de Execução
-
-#### Passo 1: API .NET (Backend de Negócios)
-```
-Planejamento-prompt-guia/Passo 1 - API-Donet/
-├── 1-requirements.md  → Definir requisitos funcionais
-├── 2-design.md        → Projetar arquitetura Clean Architecture
-└── 3-tasks.md         → Implementar camadas (Api, Core, Infrastructure)
+```sh
+docker compose down
+docker compose up --no-build --pull never -d --wait
 ```
 
-#### Passo 2: API Python (Agente de Comunicação)
-```
-Planejamento-prompt-guia/Passo 2 - API-Python/
-├── 1-requirements.md  → Definir protocolo TCP/Telnet
-├── 2-design.md        → Projetar proxy assíncrono
-└── 3-tasks.md         → Implementar FastAPI + asyncio
-```
+## Verification
 
-#### Passo 3: Web Angular (Interface de Usuário)
-```
-Planejamento-prompt-guia/Passo 3 - Web/
-├── 1-requirements.md  → Definir funcionalidades do frontend
-├── 2-design.md        → Projetar componentes e serviços
-└── 3-tasks.md         → Implementar Angular 20 + Signals
+For source tests, install .NET SDK 10.0.404, uv, curl and Node 24.16.0. Use free local ports 8000 and 9999 for the backend tests. Keep the demo running for Playwright. Install dependencies and Chromium online once.
+
+```sh
+(cd api-iot-command && uv venv --python 3.14 .venv314 && uv pip sync --python .venv314 requirements-dev.txt)
+(cd web-iot-management && npm ci && npx playwright install chromium)
+(cd api-iot-command && USE_MOCK=true .venv314/bin/pytest)
+./scripts/test-backend.sh
+(cd web-iot-management && npm run build && npm test -- --watch=false && npm run e2e)
 ```
 
-#### Passo 4: Testes e Integração
-```
-Planejamento-prompt-guia/Passo 4 - Teste e integração entre as aplicações/
-├── Passo 1 - Verificação de integração/
-├── Passo 2 - Autenticação JWT/
-└── Passo 3 - Orquestração com docker/
-```
+Use `CAPTURE=1 npm run e2e` in the portal directory to refresh the four images. On native Linux, `./scripts/test-offline.sh` recreates the stack on internal networks, tests via the container bridge address and restores the normal binding. It interrupts local sessions. [Results and audits](docs/validation/final-report.md) · [Human review](docs/sdd/validation.md)
 
-### Como Usar as Instruções
+## Security and limits
 
-Para replicar o desenvolvimento ou estender o projeto:
-
-1. **Leia os arquivos na ordem**: `requirements.md` → `design.md` → `tasks.md`
-2. **Forneça o conteúdo para a IA**: Copie o conteúdo dos arquivos como contexto
-3. **Execute as tarefas sequencialmente**: Siga a ordem das tasks em `3-tasks.md`
-4. **Valide cada etapa**: Teste antes de prosseguir para o próximo passo
-
-### Padrões Aplicados
-
-- **Spec-Driven Development**: Requirements → Design → Tasks
-- **Incremental Implementation**: Uma tarefa por vez, validação contínua
-- **Context-Driven**: Fornecer contexto completo para a IA
-- **Validation-First**: Testar após cada implementação
-
-## 🏗️ Arquitetura
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Docker Network (iot-network)              │
-│                                                              │
-│  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐ │
-│  │  Angular App │───▶│  .NET API    │───▶│  Python API  │ │
-│  │  (nginx)     │    │  (port 8080) │    │  (port 8000) │ │
-│  │  Port: 4200  │    │  Host: 5045  │    │  Host: 8000  │ │
-│  └──────────────┘    └──────────────┘    └──────────────┘ │
-│       │                     │                     │         │
-│       │                     │                     ▼         │
-│       │                     │              ┌──────────────┐ │
-│       │                     │              │ Dispositivos │ │
-│       │                     │              │ IoT (TCP)    │ │
-│       │                     │              └──────────────┘ │
-│       │                     ▼                               │
-│       │              ┌──────────────┐                       │
-│       │              │  CIoTD API   │                       │
-│       │              │  (Mock)      │                       │
-│       │              └──────────────┘                       │
-└──────────────────────────────────────────────────────────────┘
-```
-
-### Fluxo de Comunicação
-
-1. **Usuário** acessa Angular App (http://localhost:4200)
-2. **Angular** autentica via .NET API (Basic Auth)
-3. **Angular** lista dispositivos via .NET API
-4. **Usuário** seleciona dispositivo e comando
-5. **.NET API** valida comando e parâmetros
-6. **.NET API** encaminha para Python API via HTTP
-7. **Python API** traduz para protocolo TCP/Telnet (`comando params\r`)
-8. **Dispositivo IoT** processa e responde
-9. **Resposta** retorna pela cadeia até o usuário
-
-## 🧪 Testes
-
-Cada aplicação possui sua própria suíte de testes:
-
-```bash
-# .NET API (124 testes)
-cd api-business-rules
-dotnet test
-
-# Python API (cobertura >80%)
-cd api-iot-command
-pytest --cov=app
-
-# Angular App (186 testes, 98.4% passando)
-cd web-iot-management
-npm test
-```
-
-## 📖 Documentação Adicional
-
-- **API .NET**: [api-business-rules/README.md](api-business-rules/README.md)
-- **API Python**: [api-iot-command/README.md](api-iot-command/README.md)
-- **Angular App**: [web-iot-management/README.md](web-iot-management/README.md)
-- **Endpoints**: [api-business-rules/Docs/ENDPOINTS.md](api-business-rules/Docs/ENDPOINTS.md)
-- **Autenticação**: [api-business-rules/Docs/AUTHENTICATION.md](api-business-rules/Docs/AUTHENTICATION.md)
-
-## 🔧 Tecnologias
-
-- **Backend**: .NET 10 (C#), Clean Architecture, Polly, FluentValidation
-- **Agent**: Python 3.11+, FastAPI, asyncio, Pydantic
-- **Frontend**: Angular 20, TypeScript, Signals, RxJS, Tailwind CSS
-- **Testes**: xUnit, Moq, pytest, Hypothesis, Jasmine, Karma
-- **DevOps**: Docker, Docker Compose, nginx
-
-## 📄 Licença
-
-Desenvolvido como parte do desafio técnico do Centro de Pesquisas Avançadas Wernher von Braun.
-
----
-
-**Desenvolvido com ❤️ e pouco tempo livre**
+The demo uses local HTTP and one account. Tokens expire after one hour. Sign-out clears tab storage. Keep secrets and rendered Compose configuration out of logs. Rotate any historical credentials used elsewhere. The catalog is read-only. Write routes remain for compatibility. The valve state is shared in memory. Timer and calibration commands acknowledge settings without scheduling hardware actions. There is no telemetry history. TCP is isolated from the demo and request-supplied destinations are ignored. Stop with `docker compose down`.

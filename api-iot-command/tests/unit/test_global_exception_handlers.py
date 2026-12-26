@@ -21,7 +21,7 @@ class TestGlobalExceptionHandlers:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_global_timeout_handler_returns_504(self, client):
         """
@@ -30,15 +30,15 @@ class TestGlobalExceptionHandlers:
         Validates: Requirements 5.2, 5.5
         """
         # Mock DeviceService to raise TimeoutError
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = asyncio.TimeoutError()
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -59,15 +59,15 @@ class TestGlobalExceptionHandlers:
         Validates: Requirements 5.2, 5.5
         """
         # Mock DeviceService to raise ConnectionError
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ConnectionError("Failed to connect to device")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -88,15 +88,15 @@ class TestGlobalExceptionHandlers:
         Validates: Requirements 5.2, 5.5
         """
         # Mock DeviceService to raise ValueError
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ValueError("Invalid parameter value")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -117,15 +117,15 @@ class TestGlobalExceptionHandlers:
         Validates: Requirements 5.2, 5.5
         """
         # Mock DeviceService to raise generic exception
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = RuntimeError("Unexpected runtime error")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -146,13 +146,13 @@ class TestGlobalExceptionHandlers:
         Validates: Requirements 5.2, 5.5
         """
         # Test on /device/validate endpoint
-        with patch('app.main.device_service.validate_connection') as mock_validate:
+        with patch('app.main.DeviceService.validate_connection') as mock_validate:
             mock_validate.side_effect = RuntimeError("Validation service error")
             
             response = client.post(
                 "/device/validate",
                 json={
-                    "device_id": "device-001",
+                    "device_id": "sensor-temp-01",
                     "host": "192.168.1.100",
                     "port": 23
                 }
@@ -183,15 +183,15 @@ class TestGlobalExceptionHandlers:
         ]
         
         for exception, expected_status, expected_code in exception_types:
-            with patch('app.main.device_service.execute_command') as mock_execute:
+            with patch('app.main.DeviceService.execute_command') as mock_execute:
                 mock_execute.side_effect = exception
                 
                 response = client.post(
                     "/device/execute",
                     json={
-                        "device_id": "device-001",
-                        "command": "TEST",
-                        "parameters": []
+                        "device_id": "sensor-temp-01",
+                        "command": "GET_STATUS",
+                        "parameters": {}
                     }
                 )
                 
@@ -216,7 +216,7 @@ class TestGlobalExceptionHandlerLogging:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_timeout_handler_logs_with_context(self, client, caplog):
         """
@@ -224,15 +224,15 @@ class TestGlobalExceptionHandlerLogging:
         
         Validates: Requirements 5.5
         """
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = asyncio.TimeoutError()
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -248,15 +248,15 @@ class TestGlobalExceptionHandlerLogging:
         
         Validates: Requirements 5.5
         """
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ConnectionError("Connection refused")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -270,15 +270,15 @@ class TestGlobalExceptionHandlerLogging:
         
         Validates: Requirements 5.5
         """
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ValueError("Invalid value")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -292,15 +292,15 @@ class TestGlobalExceptionHandlerLogging:
         
         Validates: Requirements 5.5
         """
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = RuntimeError("Unexpected error")
             
             response = client.post(
                 "/device/execute",
                 json={
-                    "device_id": "device-001",
-                    "command": "READ_SENSOR",
-                    "parameters": ["temperature"]
+                    "device_id": "sensor-temp-01",
+                    "command": "READ_TEMP",
+                    "parameters": {"unit":"celsius"}
                 }
             )
             
@@ -329,15 +329,15 @@ class TestGlobalExceptionHandlerLogging:
         for exception in exception_types:
             caplog.clear()
             
-            with patch('app.main.device_service.execute_command') as mock_execute:
+            with patch('app.main.DeviceService.execute_command') as mock_execute:
                 mock_execute.side_effect = exception
                 
                 response = client.post(
                     "/device/execute",
                     json={
-                        "device_id": "device-001",
-                        "command": "TEST",
-                        "parameters": []
+                        "device_id": "sensor-temp-01",
+                        "command": "GET_STATUS",
+                        "parameters": {}
                     }
                 )
                 
@@ -355,7 +355,7 @@ class TestGlobalHandlersPriority:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_specific_handlers_take_precedence_over_generic(self, client):
         """
@@ -368,29 +368,29 @@ class TestGlobalHandlersPriority:
         Validates: Requirements 5.2
         """
         # Test TimeoutError gets 504, not 500
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = asyncio.TimeoutError()
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             assert response.status_code == 504  # Not 500
         
         # Test ConnectionError gets 503, not 500
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ConnectionError("test")
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             assert response.status_code == 503  # Not 500
         
         # Test ValueError gets 422, not 500
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ValueError("test")
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             assert response.status_code == 422  # Not 500
     
@@ -409,12 +409,12 @@ class TestGlobalHandlersPriority:
         ]
         
         for exception in exception_types:
-            with patch('app.main.device_service.execute_command') as mock_execute:
+            with patch('app.main.DeviceService.execute_command') as mock_execute:
                 mock_execute.side_effect = exception
                 
                 response = client.post(
                     "/device/execute",
-                    json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                    json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
                 )
                 
                 # All should return 500 via generic handler
@@ -429,7 +429,7 @@ class TestGlobalHandlersErrorMessages:
     @pytest.fixture
     def client(self):
         """Provides FastAPI test client."""
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
     
     def test_connection_error_preserves_original_message(self, client):
         """
@@ -439,12 +439,12 @@ class TestGlobalHandlersErrorMessages:
         """
         original_message = "Device at 192.168.1.100:23 is unreachable"
         
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ConnectionError(original_message)
             
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             
             data = response.json()
@@ -458,12 +458,12 @@ class TestGlobalHandlersErrorMessages:
         """
         original_message = "Parameter 'temperature' must be between -50 and 100"
         
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = ValueError(original_message)
             
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             
             data = response.json()
@@ -477,12 +477,12 @@ class TestGlobalHandlersErrorMessages:
         """
         original_message = "Database connection pool exhausted"
         
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = RuntimeError(original_message)
             
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             
             data = response.json()
@@ -495,12 +495,12 @@ class TestGlobalHandlersErrorMessages:
         
         Validates: Requirements 5.2
         """
-        with patch('app.main.device_service.execute_command') as mock_execute:
+        with patch('app.main.DeviceService.execute_command') as mock_execute:
             mock_execute.side_effect = asyncio.TimeoutError()
             
             response = client.post(
                 "/device/execute",
-                json={"device_id": "device-001", "command": "TEST", "parameters": []}
+                json={"device_id": "sensor-temp-01", "command": "GET_STATUS", "parameters": {}}
             )
             
             data = response.json()

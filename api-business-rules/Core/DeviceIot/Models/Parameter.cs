@@ -8,6 +8,11 @@ public record Parameter
     /// <summary>
     /// Nome do parâmetro.
     /// </summary>
+    public string? Type { get; init; }
+    public List<string>? Options { get; init; }
+    public int? Minimum { get; init; }
+    public int? Maximum { get; init; }
+    public bool Required { get; init; } = true;
     public string Name { get; init; } = string.Empty;
     
     /// <summary>

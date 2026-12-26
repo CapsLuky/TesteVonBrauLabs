@@ -11,8 +11,8 @@ import { CommandExecutionResult } from '../../../shared/models/command-execution
 describe('CommandFormComponent', () => {
   let component: CommandFormComponent;
   let fixture: ComponentFixture<CommandFormComponent>;
-  let deviceService: jasmine.SpyObj<DeviceService>;
-  let notificationService: jasmine.SpyObj<NotificationService>;
+  let deviceService: import('vitest').Mocked<DeviceService>;
+  let notificationService: import('vitest').Mocked<NotificationService>;
 
   const mockCommandWithParameters: CommandDescription = {
     name: 'Set Temperature',
@@ -36,13 +36,8 @@ describe('CommandFormComponent', () => {
   };
 
   beforeEach(async () => {
-    const deviceServiceSpy = jasmine.createSpyObj('DeviceService', [
-      'executeCommand',
-    ]);
-    const notificationServiceSpy = jasmine.createSpyObj('NotificationService', [
-      'success',
-      'error',
-    ]);
+    const deviceServiceSpy = { executeCommand: vi.fn() };
+    const notificationServiceSpy = { success: vi.fn(), error: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [CommandFormComponent],
@@ -53,10 +48,10 @@ describe('CommandFormComponent', () => {
       ],
     }).compileComponents();
 
-    deviceService = TestBed.inject(DeviceService) as jasmine.SpyObj<DeviceService>;
+    deviceService = TestBed.inject(DeviceService) as import('vitest').Mocked<DeviceService>;
     notificationService = TestBed.inject(
-      NotificationService
-    ) as jasmine.SpyObj<NotificationService>;
+      NotificationService,
+    ) as import('vitest').Mocked<NotificationService>;
 
     fixture = TestBed.createComponent(CommandFormComponent);
     component = fixture.componentInstance;
@@ -146,7 +141,7 @@ describe('CommandFormComponent', () => {
   });
 
   describe('Command Execution', () => {
-    it('should execute command with valid form data', (done) => {
+    it('should execute command with valid form data', () => {
       const mockResult: CommandExecutionResult = {
         success: true,
         response: 'Temperature set to 25C',
@@ -158,7 +153,7 @@ describe('CommandFormComponent', () => {
         errors: [],
       };
 
-      deviceService.executeCommand.and.returnValue(of(mockResponse));
+      deviceService.executeCommand.mockReturnValue(of(mockResponse));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithParameters);
@@ -171,6 +166,7 @@ describe('CommandFormComponent', () => {
       component.form.set(form);
       fixture.detectChanges();
 
+      expect.assertions(3);
       component.commandExecuted.subscribe((result) => {
         expect(result).toEqual(mockResult);
         expect(deviceService.executeCommand).toHaveBeenCalledWith('device-001', {
@@ -179,9 +175,8 @@ describe('CommandFormComponent', () => {
           parameters: { temperature: '25', unit: 'C' },
         });
         expect(notificationService.success).toHaveBeenCalledWith(
-          'Comando executado com sucesso: Temperature set to 25C'
+          'Command completed: Temperature set to 25C',
         );
-        done();
       });
 
       component.onExecute();
@@ -204,7 +199,7 @@ describe('CommandFormComponent', () => {
         errors: [],
       };
 
-      deviceService.executeCommand.and.returnValue(of(mockResponse));
+      deviceService.executeCommand.mockReturnValue(of(mockResponse));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithoutParameters);
@@ -230,7 +225,7 @@ describe('CommandFormComponent', () => {
         errors: [],
       };
 
-      deviceService.executeCommand.and.returnValue(of(mockResponse));
+      deviceService.executeCommand.mockReturnValue(of(mockResponse));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithoutParameters);
@@ -239,7 +234,7 @@ describe('CommandFormComponent', () => {
       component.onExecute();
 
       expect(notificationService.error).toHaveBeenCalledWith(
-        'Erro ao executar comando: Device not responding'
+        'Command failed: Device not responding',
       );
     });
 
@@ -247,12 +242,10 @@ describe('CommandFormComponent', () => {
       const mockResponse: ApiResponse<CommandExecutionResult> = {
         isSuccess: false,
         value: null,
-        errors: [
-          { code: 'DEVICE_NOT_FOUND', message: 'Device not found' },
-        ],
+        errors: [{ code: 'DEVICE_NOT_FOUND', message: 'Device not found' }],
       };
 
-      deviceService.executeCommand.and.returnValue(of(mockResponse));
+      deviceService.executeCommand.mockReturnValue(of(mockResponse));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithoutParameters);
@@ -264,9 +257,7 @@ describe('CommandFormComponent', () => {
     });
 
     it('should handle HTTP errors', () => {
-      deviceService.executeCommand.and.returnValue(
-        throwError(() => new Error('Network error'))
-      );
+      deviceService.executeCommand.mockReturnValue(throwError(() => new Error('Network error')));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithoutParameters);
@@ -274,9 +265,7 @@ describe('CommandFormComponent', () => {
 
       component.onExecute();
 
-      expect(notificationService.error).toHaveBeenCalledWith(
-        'Erro ao executar comando. Tente novamente.'
-      );
+      expect(notificationService.error).toHaveBeenCalledWith('Command failed. Try again.');
       expect(component.isExecuting()).toBe(false);
     });
 
@@ -287,7 +276,7 @@ describe('CommandFormComponent', () => {
         errors: [],
       };
 
-      deviceService.executeCommand.and.returnValue(of(mockResponse));
+      deviceService.executeCommand.mockReturnValue(of(mockResponse));
 
       fixture.componentRef.setInput('deviceId', 'device-001');
       fixture.componentRef.setInput('command', mockCommandWithoutParameters);

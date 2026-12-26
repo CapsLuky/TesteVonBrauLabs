@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -32,7 +32,7 @@ from app.models.response import (
     ErrorDetail
 )
 from app.models.device import Device, DeviceList
-from app.data.mock_devices import get_all_device_identifiers, get_device_by_id
+from app.data.mock_devices import get_all_device_identifiers, get_device_by_id, validate_command
 from app.services.device_service import DeviceService
 
 
@@ -72,10 +72,14 @@ def get_device_service() -> DeviceService:
     Returns:
         DeviceService: Configured service instance
     """
-    return DeviceService(
+    service = DeviceService(
         use_mock=config.use_mock,
         tcp_timeout=config.tcp_timeout
     )
+    if not config.use_mock:
+        for identifier, (host, port) in config.destinations.items():
+            service.implementation.register_device(identifier, host, port)
+    return service
 
 
 @asynccontextmanager
@@ -429,14 +433,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
     )
 
 
-# Configure CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # In production, specify allowed origins
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
 
 
 def get_uptime_seconds() -> int:
@@ -487,7 +484,10 @@ async def get_devices() -> DeviceList:
     logger.info("Fetching device list")
     identifiers = get_all_device_identifiers()
     logger.info(f"Returning {len(identifiers)} devices")
-    return DeviceList(identifiers=identifiers)
+    return DeviceList(identifiers=identifiers, summaries=[
+        get_device_by_id(i).model_copy(update={"commands":[], "simulated":config.use_mock})
+        for i in identifiers
+    ])
 
 
 @app.get("/devices/{device_id}", response_model=Device, tags=["Device"])
@@ -538,11 +538,11 @@ async def get_device_by_id_endpoint(device_id: str) -> Device:
         from fastapi import HTTPException
         raise HTTPException(
             status_code=404,
-            detail=f"Dispositivo {device_id} não encontrado"
+            detail=f"Device {device_id} not found"
         )
     
     logger.info(f"Returning device details for {device_id}")
-    return device
+    return device.model_copy(update={"simulated": config.use_mock})
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
@@ -583,7 +583,7 @@ async def health_check() -> HealthResponse:
 
 
 @app.post("/device/execute", response_model=CommandResponse, tags=["Device"])
-@limiter.limit("100/minute")
+@limiter.limit(config.rate_limit)
 async def execute_command(
     request: Request,
     body: CommandRequest,
@@ -649,7 +649,6 @@ async def execute_command(
         extra={
             "device_id": body.device_id,
             "command": body.command,
-            "parameters": body.parameters,
         }
     )
     
@@ -658,9 +657,9 @@ async def execute_command(
     result = await device_service.execute_command(
         device_id=body.device_id,
         command=body.command,
-        parameters=body.parameters,
-        host=body.host,
-        port=body.port
+        parameters=validate_command(body.device_id,body.command,body.parameters),
+        host=None,
+        port=None
     )
     
     # Extract execution time from result
@@ -688,7 +687,7 @@ async def execute_command(
 
 
 @app.post("/device/validate", response_model=ValidationResponse, tags=["Device"])
-@limiter.limit("100/minute")
+@limiter.limit(config.rate_limit)
 async def validate_connection(
     request: Request,
     body: ValidationRequest,
@@ -748,16 +747,14 @@ async def validate_connection(
         "Received validate connection request",
         extra={
             "device_id": body.device_id,
-            "host": body.host,
-            "port": body.port,
         }
     )
     
     try:
-        # Use default host/port if not provided
+        # Never forward a request destination to the transport.
         # In a real implementation, these would be looked up from a device registry
-        host = body.host or "192.168.1.100"
-        port = body.port or 23
+        host = None
+        port = None
         
         # Validate connection with 5 second timeout
         result = await asyncio.wait_for(
